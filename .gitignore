@@ -1,0 +1,26 @@
+# Ignore sensitive configuration files
+config/database.php
+sms-config.php
+
+# Ignore uploaded files
+uploads/*
+!uploads/.gitkeep
+
+# Ignore temporary files
+*.tmp
+*.log
+*.bak
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore backup files
+*~
+*.orig
