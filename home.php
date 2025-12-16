@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Academia de San Martin</title>
     <link rel="icon" href="assets/images/logoadsm.jpg">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* Exact styles matching Next.js landing page */
@@ -135,7 +136,7 @@
                     Academia de San Martin
                 </h1>
                 
-                <p class="max-w-3xl mx-auto text-base sm:text-lg md:text-xl text-blue-50/90 leading-relaxed typewriter">
+                <p class="max-w-3xl mx-auto text-base sm:text-lg md:text-xl text-blue-50/90 leading-relaxed">
                     Empowering students, teachers, and administrators with digital tools to manage academic performance, attendance, and progress.
                 </p>
                 
@@ -168,38 +169,41 @@
                     <div class="bg-white rounded-lg shadow-sm p-6 fade-in" style="animation-delay: 0.1s;">
                         <div class="card-body">
                             <h2 class="card-title text-gray-800">Features Overview</h2>
+
                             <ul class="space-y-4 text-gray-600 text-sm">
+                                <!-- Grade Tracking -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M12 14l9-5-9-5-9 5 9 5z"/>
-                                        <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
-                                    </svg>
+                                    <i class="bi bi-bar-chart-line-fill text-blue-600 fs-5 mt-1"></i>
                                     <div>
-                                        <strong>Grade Tracking:</strong> View and manage quarterly, quarter, or yearly grades
+                                        <strong>Grade Tracking:</strong>
+                                        View and manage quarterly or yearly grades
                                     </div>
                                 </li>
+
+                                <!-- Attendance Monitoring -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/>
-                                    </svg>
+                                    <i class="bi bi-calendar-check-fill text-blue-600 fs-5 mt-1"></i>
                                     <div>
-                                        <strong>Attendance Monitoring:</strong> Record and review attendance data with summaries
+                                        <strong>Attendance Monitoring:</strong>
+                                        Record and review attendance data with summaries
                                     </div>
                                 </li>
+
+                                <!-- Report Generation -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm0 2h12v8H4V6z" clip-rule="evenodd"/>
-                                    </svg>
+                                    <i class="bi bi-file-earmark-text-fill text-blue-600 fs-5 mt-1"></i>
                                     <div>
-                                        <strong>Report Generation:</strong> Printable performance and attendance reports
+                                        <strong>Report Generation:</strong>
+                                        Printable performance and attendance reports
                                     </div>
                                 </li>
+
+                                <!-- Secure Login -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/>
-                                    </svg>
+                                    <i class="bi bi-shield-lock-fill text-blue-600 fs-5 mt-1"></i>
                                     <div>
-                                        <strong>Secure Login:</strong> Role-based access for Admin, Teacher, and Student
+                                        <strong>Secure Login:</strong>
+                                        Role-based access for Admin, Teacher, and Student
                                     </div>
                                 </li>
                             </ul>
@@ -210,37 +214,35 @@
                     <div class="bg-white rounded-lg shadow-sm p-6 fade-in" style="animation-delay: 0.2s;">
                         <div class="card-body">
                             <h2 class="card-title text-gray-800">Contact & Support</h2>
+
                             <ul class="space-y-4 text-gray-600 text-sm">
+                                <!-- Address -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
-                                    </svg>
+                                    <i class="bi bi-geo-alt-fill text-blue-600 fs-6 mt-1"></i>
                                     <div>
                                         <strong>Address:</strong> Poblacion, Daanbantayan, Cebu
                                     </div>
                                 </li>
+
+                                <!-- Phone -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
-                                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
-                                    </svg>
+                                    <i class="bi bi-telephone-fill text-blue-600 fs-6 mt-1"></i>
                                     <div>
                                         <strong>Phone:</strong> (032) 123-4567
                                     </div>
                                 </li>
+
+                                <!-- Email -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
-                                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
-                                    </svg>
+                                    <i class="bi bi-envelope-fill text-blue-600 fs-6 mt-1"></i>
                                     <div>
                                         <strong>Email:</strong> adsm@school.edu.ph
                                     </div>
                                 </li>
+
+                                <!-- Office Hours -->
                                 <li class="flex gap-3 items-start">
-                                    <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                        <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/>
-                                    </svg>
+                                    <i class="bi bi-clock-fill text-blue-600 fs-6 mt-1"></i>
                                     <div>
                                         <strong>Office Hours:</strong> Mon–Fri, 7:00 AM – 4:00 PM
                                     </div>
@@ -248,7 +250,6 @@
                             </ul>
                         </div>
                     </div>
-
                     <!-- Announcements -->
                     <div class="bg-white rounded-lg shadow-sm p-6 fade-in" style="animation-delay: 0.3s;">
                         <div class="card-body">
@@ -341,11 +342,11 @@
                 <!-- Stats -->
                 <div class="mt-8 grid grid-cols-3 gap-4 pt-6 border-t border-gray-200">
                     <div class="text-center">
-                        <div class="text-2xl font-bold text-blue-600">500+</div>
+                        <div class="text-2xl font-bold text-blue-600">70+</div>
                         <div class="text-sm text-gray-500">Students</div>
                     </div>
                     <div class="text-center">
-                        <div class="text-2xl font-bold text-green-600">50+</div>
+                        <div class="text-2xl font-bold text-green-600">10+</div>
                         <div class="text-sm text-gray-500">Teachers</div>
                     </div>
                     <div class="text-center">
@@ -384,180 +385,197 @@
             
             <!-- Content -->
             <div class="p-8">
-                <div class="space-y-6">
+                <div class="space-y-8">
+
+                    <!-- Quick Guide Cards -->
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                            <i class="bi bi-speedometer2 text-blue-600 fs-4"></i>
+                            <h4 class="font-semibold text-blue-900 mt-2">Dashboard</h4>
+                            <p class="text-sm text-blue-700">
+                                View summaries of grades, attendance, and recent activity.
+                            </p>
+                        </div>
+
+                        <div class="bg-green-50 border border-green-200 rounded-xl p-4">
+                            <i class="bi bi-pencil-square text-green-600 fs-4"></i>
+                            <h4 class="font-semibold text-green-900 mt-2">Data Management</h4>
+                            <p class="text-sm text-green-700">
+                                Encode grades, update attendance, and manage records.
+                            </p>
+                        </div>
+
+                        <div class="bg-purple-50 border border-purple-200 rounded-xl p-4">
+                            <i class="bi bi-shield-check text-purple-600 fs-4"></i>
+                            <h4 class="font-semibold text-purple-900 mt-2">Security</h4>
+                            <p class="text-sm text-purple-700">
+                                Role-based access ensures data privacy and protection.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Role Guide -->
                     <div>
                         <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
-                            <svg class="w-5 h-5 text-green-600 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                            </svg>
-                            Getting Started
+                            <i class="bi bi-people-fill text-blue-600 mr-2"></i>
+                            Role-Based Access
                         </h3>
-                        <p class="text-gray-600 mb-4">Use these default credentials to log in and explore the system:</p>
-                        
-                        <div class="grid gap-4">
-                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                <div class="flex items-center mb-2">
-                                    <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center mr-3">
-                                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                                        </svg>
-                                    </div>
-                                    <h4 class="font-semibold text-blue-900">Administrator</h4>
-                                </div>
-                                <div class="ml-11">
-                                    <p class="text-sm text-blue-700"><strong>Email:</strong> admin@admin.com</p>
-                                    <p class="text-sm text-blue-700"><strong>Password:</strong> admin123</p>
-                                </div>
+
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div class="bg-white border rounded-lg p-4 shadow-sm">
+                                <i class="bi bi-person-gear text-gray-700 fs-5"></i>
+                                <h4 class="font-semibold mt-2">Administrator</h4>
+                                <p class="text-sm text-gray-600">
+                                    Manages users, approves records, and oversees system operations.
+                                </p>
                             </div>
-                            
-                            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
-                                <div class="flex items-center mb-2">
-                                    <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center mr-3">
-                                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                                        </svg>
-                                    </div>
-                                    <h4 class="font-semibold text-green-900">Teacher</h4>
-                                </div>
-                                <div class="ml-11">
-                                    <p class="text-sm text-green-700"><strong>Email:</strong> teacher@adsm.com</p>
-                                    <p class="text-sm text-green-700"><strong>Password:</strong> teacher123</p>
-                                </div>
+
+                            <div class="bg-white border rounded-lg p-4 shadow-sm">
+                                <i class="bi bi-person-badge text-gray-700 fs-5"></i>
+                                <h4 class="font-semibold mt-2">Teacher</h4>
+                                <p class="text-sm text-gray-600">
+                                    Records grades, monitors attendance, and generates reports.
+                                </p>
                             </div>
-                            
-                            <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                                <div class="flex items-center mb-2">
-                                    <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center mr-3">
-                                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                                        </svg>
-                                    </div>
-                                    <h4 class="font-semibold text-purple-900">Student</h4>
-                                </div>
-                                <div class="ml-11">
-                                    <p class="text-sm text-purple-700"><strong>Email:</strong> student@adsm.com</p>
-                                    <p class="text-sm text-purple-700"><strong>Password:</strong> student123</p>
-                                </div>
+
+                            <div class="bg-white border rounded-lg p-4 shadow-sm">
+                                <i class="bi bi-mortarboard text-gray-700 fs-5"></i>
+                                <h4 class="font-semibold mt-2">Student</h4>
+                                <p class="text-sm text-gray-600">
+                                    Views academic performance and attendance records.
+                                </p>
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="border-t border-gray-200 pt-6">
-                        <h3 class="font-semibold text-gray-900 mb-3 flex items-center">
-                            <svg class="w-5 h-5 text-blue-600 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                            </svg>
-                            Need More Help?
-                        </h3>
-                        <p class="text-gray-600">Contact our support team for assistance with the system or any technical issues.</p>
+
+                    <!-- Support Box -->
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-5 flex items-start gap-3">
+                        <i class="bi bi-headset text-red-600 fs-4 mt-1"></i>
+                        <div>
+                            <h4 class="font-semibold text-gray-900">Need Help?</h4>
+                            <p class="text-sm text-gray-600">
+                                For login issues, missing records, or system concerns,
+                                please contact the school administrator or system support
+                                during office hours.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Contact Modal -->
-    <div id="contactModal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden items-center justify-center backdrop-blur-sm">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl mx-4 overflow-hidden transform transition-all">
-            <!-- Header -->
-            <div class="bg-gradient-to-r from-orange-600 to-red-600 px-8 py-6">
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center space-x-3">
-                        <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                            </svg>
+        <!-- Contact Modal -->
+        <div id="contactModal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden items-center justify-center backdrop-blur-sm">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-3xl mx-4 overflow-hidden transform transition-all">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-orange-600 to-red-600 px-8 py-6">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                                <i class="bi bi-envelope-fill text-white fs-4"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-white">Contact Us</h2>
+                                <p class="text-orange-100 text-sm">Official school contact information</p>
+                            </div>
                         </div>
-                        <div>
-                            <h2 class="text-2xl font-bold text-white">Contact Us</h2>
-                            <p class="text-orange-100 text-sm">Get in touch with our team</p>
-                        </div>
+                        <button onclick="closeModal('contactModal')" class="text-white/80 hover:text-white p-2 hover:bg-white/10 rounded-full">
+                            <i class="bi bi-x-lg fs-5"></i>
+                        </button>
                     </div>
-                    <button onclick="closeModal('contactModal')" class="text-white/80 hover:text-white transition-colors p-2 hover:bg-white/10 rounded-full">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                        </svg>
-                    </button>
                 </div>
-            </div>
-            
-            <!-- Content -->
-            <div class="p-8">
-                <div class="grid md:grid-cols-2 gap-8">
-                    <!-- Contact Info -->
-                    <div class="space-y-6">
-                        <div class="flex items-start space-x-4">
-                            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-                                </svg>
+
+                <!-- Content -->
+                <div class="p-8">
+                    <div class="grid md:grid-cols-2 gap-8">
+
+                        <!-- Contact Information -->
+                        <div class="space-y-6">
+
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <i class="bi bi-geo-alt-fill text-blue-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-gray-900">Address</h3>
+                                    <p class="text-gray-600 text-sm">
+                                        Academia de San Martin<br>
+                                        Poblacion, Daanbantayan<br>
+                                        Cebu, Philippines
+                                    </p>
+                                </div>
                             </div>
-                            <div>
-                                <h3 class="font-semibold text-gray-900 mb-1">Address</h3>
-                                <p class="text-gray-600">Academia de San Martin<br>Poblacion, Daanbantayan<br>Cebu, Philippines</p>
+
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="bi bi-envelope-fill text-green-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-gray-900">Email</h3>
+                                    <p class="text-gray-600 text-sm">
+                                        info@adsm.edu.ph<br>
+                                        support@adsm.edu.ph
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                                    <i class="bi bi-telephone-fill text-purple-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-gray-900">Phone</h3>
+                                    <p class="text-gray-600 text-sm">
+                                        (032) 123-4567<br>
+                                        +63 917 123 4567
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
+                                    <i class="bi bi-clock-fill text-orange-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-gray-900">Office Hours</h3>
+                                    <p class="text-gray-600 text-sm">
+                                        Monday – Friday<br>
+                                        7:00 AM – 4:00 PM
+                                    </p>
+                                </div>
                             </div>
                         </div>
-                        
-                        <div class="flex items-start space-x-4">
-                            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="font-semibold text-gray-900 mb-1">Email</h3>
-                                <p class="text-gray-600">info@adsm.edu.ph<br>support@adsm.edu.ph</p>
-                            </div>
+
+                        <!-- Contact Form -->
+                        <div class="bg-gray-50 rounded-xl p-6">
+                            <h3 class="font-semibold text-gray-900 mb-2">Send a Message</h3>
+                            <p class="text-sm text-gray-600 mb-4">
+                                Submit your concern and the school administration will respond accordingly.
+                            </p>
+
+                            <form class="space-y-4">
+                                <input type="text" placeholder="Your Name"
+                                    class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500">
+
+                                <input type="email" placeholder="Your Email"
+                                    class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500">
+
+                                <textarea rows="4" placeholder="Your Message"
+                                    class="w-full px-4 py-3 border rounded-lg resize-none focus:ring-2 focus:ring-orange-500"></textarea>
+
+                                <button type="submit"
+                                    class="w-full bg-gradient-to-r from-orange-600 to-red-600 text-white py-3 rounded-lg hover:from-orange-700 hover:to-red-700 transition">
+                                    Submit Inquiry
+                                </button>
+                            </form>
                         </div>
-                        
-                        <div class="flex items-start space-x-4">
-                            <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                <svg class="w-5 h-5 text-purple-600" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="font-semibold text-gray-900 mb-1">Phone</h3>
-                                <p class="text-gray-600">(032) 123-4567<br>+63 917 123 4567</p>
-                            </div>
-                        </div>
-                        
-                        <div class="flex items-start space-x-4">
-                            <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                <svg class="w-5 h-5 text-orange-600" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/>
-                                    <path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="font-semibold text-gray-900 mb-1">Office Hours</h3>
-                                <p class="text-gray-600">Monday - Friday<br>7:00 AM - 4:00 PM</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Quick Contact Form -->
-                    <div class="bg-gray-50 rounded-xl p-6">
-                        <h3 class="font-semibold text-gray-900 mb-4">Send us a message</h3>
-                        <form class="space-y-4">
-                            <div>
-                                <input type="text" placeholder="Your Name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
-                            </div>
-                            <div>
-                                <input type="email" placeholder="Your Email" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
-                            </div>
-                            <div>
-                                <textarea placeholder="Your Message" rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"></textarea>
-                            </div>
-                            <button type="submit" class="w-full bg-gradient-to-r from-orange-600 to-red-600 text-white py-3 px-6 rounded-lg hover:from-orange-700 hover:to-red-700 transition-all transform hover:scale-105">
-                                Send Message
-                            </button>
-                        </form>
+
                     </div>
                 </div>
             </div>
         </div>
-    </div>
 
     <script>
         // Mobile menu toggle - matching Next.js behavior

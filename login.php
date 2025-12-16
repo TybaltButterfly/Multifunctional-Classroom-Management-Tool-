@@ -1,56 +1,62 @@
 <?php
 session_start();
 
-// Simple login check
+// Redirect if already logged in
 if (isset($_SESSION['user_id'])) {
     $role = $_SESSION['role'];
     switch ($role) {
         case 'ADMIN':
             header('Location: admin-dashboard.php');
-            break;
+            exit();
         case 'TEACHER':
             header('Location: teacher-dashboard.php');
-            break;
+            exit();
         case 'STUDENT':
             header('Location: student-dashboard.php');
-            break;
+            exit();
     }
-    exit();
 }
 
-// Handle login
+// Handle login submission
+$error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_once 'config/database.php';
-    
-    $email = $_POST['email'];
-    $password = $_POST['password'];
-    
-    $pdo = getDB();
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
-    $stmt->execute([$email]);
-    $user = $stmt->fetch();
-    
-    if ($user && password_verify($password, $user['password'])) {
-        $_SESSION['user_id'] = $user['id'];
-        $_SESSION['email'] = $user['email'];
-        $_SESSION['role'] = $user['role'];
-        $_SESSION['first_name'] = $user['first_name'];
-        $_SESSION['last_name'] = $user['last_name'];
-        
-        switch ($user['role']) {
-            case 'ADMIN':
-                header('Location: admin-dashboard.php');
-                break;
-            case 'TEACHER':
-                header('Location: teacher-dashboard.php');
-                break;
-            case 'STUDENT':
-                header('Location: student-dashboard.php');
-                break;
+    require_once 'config/database-local.php';
+
+    $email = trim($_POST['email']);
+    $password = trim($_POST['password']);
+
+    try {
+        $pdo = getDB();
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = :email AND status = 'ACTIVE'");
+        $stmt->execute(['email' => $email]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($user && password_verify($password, $user['password'])) {
+            // Set session variables
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['email'] = $user['email'];
+            $_SESSION['role'] = $user['role'];
+            $_SESSION['first_name'] = $user['first_name'];
+            $_SESSION['last_name'] = $user['last_name'];
+            $_SESSION['lrn'] = $user['lrn'] ?? '';
+
+            // Redirect based on role
+            switch ($user['role']) {
+                case 'ADMIN':
+                    header('Location: admin-dashboard.php');
+                    exit();
+                case 'TEACHER':
+                    header('Location: teacher-dashboard.php');
+                    exit();
+                case 'STUDENT':
+                    header('Location: student-dashboard.php');
+                    exit();
+            }
+        } else {
+            $error = 'Invalid email or password.';
         }
-        exit();
-    } else {
-        $error = "Invalid credentials";
+    } catch (PDOException $e) {
+        $error = 'Database error: ' . $e->getMessage();
     }
 }
 ?>
@@ -60,139 +66,186 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Academia de San Martin</title>
+
     <link rel="icon" href="assets/images/logoadsm.jpg">
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
     <style>
+        /* Background */
         .gradient-bg {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(to right, #f8fafc, #e9ebeeff);
         }
+
+        /* Card */
         .glass-effect {
-            background: rgba(255, 255, 255, 0.25);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
         }
-        .animate-fade-in {
-            animation: fadeIn 0.8s ease-in-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-pulse-slow {
-            animation: pulse 3s infinite;
-        }
+
         .login-container {
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
         }
+
+        /* Animations */
+        .animate-fade-in {
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-pulse-slow {
+            animation: pulse 3s infinite;
+        }
     </style>
 </head>
+
 <body class="gradient-bg">
-    <!-- Back to Home Button -->
+
+    <!-- Back to Home -->
     <div class="fixed top-4 left-4 z-50">
-        <a href="home.php" class="flex items-center text-white hover:text-gray-200 transition">
-            <i class="fas fa-arrow-left mr-2"></i>
+        <a href="home.php" class="flex items-center text-gray-700 hover:text-gray-900 transition">
+            <i class="bi bi-arrow-left mr-2"></i>
             Back to Home
         </a>
     </div>
 
     <div class="login-container">
-        <div class="w-full max-w-md p-8 space-y-8 glass-effect rounded-2xl shadow-2xl animate-fade-in">
+        <div class="w-full max-w-md p-8 space-y-8 glass-effect rounded-2xl shadow-xl animate-fade-in">
+
             <!-- Logo -->
             <div class="text-center">
-                <img src="assets/images/logoadsm.jpg" alt="Academia de San Martin" class="w-24 h-24 mx-auto rounded-full shadow-lg animate-pulse-slow">
-                <h2 class="mt-6 text-3xl font-bold text-white">Academia de San Martin</h2>
-                <p class="mt-2 text-sm text-gray-200">Classroom Management System</p>
+                <img src="assets/images/logoadsm.jpg"
+                     alt="Academia de San Martin"
+                     class="w-24 h-24 mx-auto rounded-full shadow-md animate-pulse-slow">
+                <h2 class="mt-6 text-3xl font-bold text-gray-800">Academia de San Martin</h2>
+                <p class="mt-2 text-sm text-gray-600">Classroom Management System</p>
             </div>
 
             <!-- Login Form -->
             <form class="mt-8 space-y-6" method="POST" action="">
                 <div class="space-y-4">
+
+                    <!-- Email -->
                     <div>
-                        <label for="email" class="sr-only">Email address</label>
+                        <label for="email" class="sr-only">Email</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <i class="fas fa-envelope text-gray-400"></i>
+                                <i class="bi bi-envelope text-gray-400"></i>
                             </div>
-                            <input id="email" name="email" type="email" required 
-                                   class="appearance-none rounded-lg relative block w-full pl-10 pr-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm transition-all duration-300"
+                            <input id="email"
+                                   name="email"
+                                   type="email"
+                                   required
+                                   class="w-full pl-10 pr-3 py-3 rounded-lg border border-gray-300 text-gray-900
+                                          focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500
+                                          transition"
                                    placeholder="Email address">
                         </div>
                     </div>
+
+                    <!-- Password -->
                     <div>
                         <label for="password" class="sr-only">Password</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <i class="fas fa-lock text-gray-400"></i>
+                                <i class="bi bi-lock text-gray-400"></i>
                             </div>
-                            <input id="password" name="password" type="password" required 
-                                   class="appearance-none rounded-lg relative block w-full pl-10 pr-10 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm transition-all duration-300"
+                            <input id="password"
+                                   name="password"
+                                   type="password"
+                                   required
+                                   class="w-full pl-10 pr-10 py-3 rounded-lg border border-gray-300 text-gray-900
+                                          focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500
+                                          transition"
                                    placeholder="Password">
                             <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
-                                <button type="button" onclick="togglePassword()" class="text-gray-400 hover:text-gray-600">
-                                    <i class="fas fa-eye" id="toggleIcon"></i>
+                                <button type="button"
+                                        onclick="togglePassword()"
+                                        class="text-gray-400 hover:text-gray-600">
+                                    <i class="bi bi-eye" id="toggleIcon"></i>
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- Remember + Forgot -->
                 <div class="flex items-center justify-between">
                     <div class="flex items-center">
-                        <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
-                        <label for="remember-me" class="ml-2 block text-sm text-gray-200">Remember me</label>
+                        <input id="remember-me"
+                               name="remember-me"
+                               type="checkbox"
+                               class="h-4 w-4 text-indigo-600 border-gray-300 rounded">
+                        <label for="remember-me" class="ml-2 text-sm text-gray-600">
+                            Remember me
+                        </label>
                     </div>
+
+                    <a href="auth/password.php?step=forgot"
+                        class="text-sm text-indigo-600 hover:text-indigo-800 transition">
+                        Forgot password?
+                    </a>
                 </div>
 
-                <div>
-                    <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-300 transform hover:scale-105">
-                        <span class="absolute left-0 inset-y-0 flex items-center pl-3">
-                            <i class="fas fa-sign-in-alt text-indigo-500 group-hover:text-indigo-400"></i>
-                        </span>
-                        Sign in
-                    </button>
-                </div>
+                <!-- Submit -->
+                <button type="submit"
+                        class="w-full flex justify-center py-3 px-4 rounded-lg text-white
+                               bg-indigo-600 hover:bg-indigo-700
+                               focus:outline-none focus:ring-2 focus:ring-indigo-500
+                               transition transform hover:scale-105">
+                    <i class="bi bi-box-arrow-in-right mr-2"></i>
+                    Sign in
+                </button>
 
-                <!-- Messages -->
-                <?php if (isset($error)): ?>
-                    <div class="mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
-                        <i class="fas fa-exclamation-circle mr-2"></i>
-                        <span><?php echo htmlspecialchars($error); ?></span>
+                <!-- Error Message -->
+                <?php if (!empty($error)): ?>
+                    <div class="p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+                        <i class="bi bi-exclamation-circle mr-1"></i>
+                        <?php echo htmlspecialchars($error); ?>
                     </div>
                 <?php endif; ?>
+
+                <!-- Success Message -->
+                <?php if (isset($_SESSION['success_message'])): ?>
+                    <div class="p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg text-sm">
+                        <i class="bi bi-check-circle-fill mr-1"></i>
+                        <?php echo htmlspecialchars($_SESSION['success_message']); unset($_SESSION['success_message']); ?>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Session Timeout -->
                 <?php if (isset($_GET['timeout'])): ?>
-                    <div class="mt-4 p-3 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-lg">
-                        <i class="fas fa-clock mr-2"></i>
-                        <span>Your session has expired due to inactivity. Please log in again.</span>
+                    <div class="p-3 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-lg text-sm">
+                        <i class="bi bi-clock-history mr-1"></i>
+                        Your session has expired. Please log in again.
                     </div>
                 <?php endif; ?>
-
-
             </form>
-
-
         </div>
     </div>
 
     <script>
         function togglePassword() {
-            const passwordInput = document.getElementById('password');
-            const toggleIcon = document.getElementById('toggleIcon');
-            
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                toggleIcon.className = 'fas fa-eye-slash';
+            const password = document.getElementById("password");
+            const icon = document.getElementById("toggleIcon");
+
+            if (password.type === "password") {
+                password.type = "text";
+                icon.className = "bi bi-eye-slash";
             } else {
-                passwordInput.type = 'password';
-                toggleIcon.className = 'fas fa-eye';
+                password.type = "password";
+                icon.className = "bi bi-eye";
             }
         }
-
-        // Simple form submission - no JavaScript needed
-        // The form will submit normally to the same page
     </script>
+
 </body>
 </html>

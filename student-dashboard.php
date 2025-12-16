@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once 'config/database.php';
+require_once 'config/database-local.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'STUDENT') {
     header('Location: login.php');
@@ -121,79 +121,6 @@ $currentPage = $_GET['page'] ?? 'dashboard';
         <!-- Page Content -->
         <main class="p-6">
             <?php
-            switch($currentPage) {
-                case 'settings':
-                    // Handle parent contact update
-                    if ($_POST['action'] ?? '' === 'update_parent_contact') {
-                        $parent_name = $_POST['parent_name'] ?? '';
-                        $parent_phone = $_POST['parent_phone'] ?? '';
-                        $parent_email = $_POST['parent_email'] ?? '';
-                        
-                        try {
-                            // Add columns if they don't exist
-                            try {
-                                $db->exec("ALTER TABLE users ADD COLUMN parent_name VARCHAR(255)");
-                            } catch (Exception $e) {}
-                            try {
-                                $db->exec("ALTER TABLE users ADD COLUMN parent_email VARCHAR(255)");
-                            } catch (Exception $e) {}
-                            
-                            $stmt = $db->prepare("UPDATE users SET parent_name = ?, parent_phone = ?, parent_email = ? WHERE id = ?");
-                            $stmt->execute([$parent_name, $parent_phone, $parent_email, $_SESSION['user_id']]);
-                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Parent contact updated successfully!</div>';
-                        } catch (Exception $e) {
-                            echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">Error updating parent contact.</div>';
-                        }
-                    }
-                    
-                    // Get current user data
-                    try {
-                        $stmt = $db->prepare("SELECT parent_name, parent_phone, parent_email FROM users WHERE id = ?");
-                        $stmt->execute([$_SESSION['user_id']]);
-                        $user_data = $stmt->fetch() ?: ['parent_name' => '', 'parent_phone' => '', 'parent_email' => ''];
-                    } catch (Exception $e) {
-                        $user_data = ['parent_name' => '', 'parent_phone' => '', 'parent_email' => ''];
-                    }
-                    
-                    echo '<div class="bg-white rounded-lg shadow">';
-                    echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Student Settings</h2></div>';
-                    echo '<div class="p-6">';
-                    
-                    // Profile Information
-                    echo '<div class="mb-6">';
-                    echo '<h3 class="text-lg font-medium mb-3">Profile Information</h3>';
-                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Name</label>';
-                    echo '<input type="text" value="' . htmlspecialchars($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) . '" class="w-full px-3 py-2 border rounded-md bg-gray-100" readonly></div>';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email</label>';
-                    echo '<input type="email" value="' . htmlspecialchars($_SESSION['email']) . '" class="w-full px-3 py-2 border rounded-md bg-gray-100" readonly></div>';
-                    echo '</div></div>';
-                    
-                    // Parent Contact Form
-                    echo '<form method="POST">';
-                    echo '<input type="hidden" name="action" value="update_parent_contact">';
-                    echo '<div class="mb-6">';
-                    echo '<h3 class="text-lg font-medium mb-3">Parent/Guardian Contact</h3>';
-                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent/Guardian Name</label>';
-                    echo '<input type="text" name="parent_name" value="' . htmlspecialchars($user_data['parent_name'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="Enter parent/guardian name"></div>';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent Phone Number</label>';
-                    echo '<input type="text" name="parent_phone" value="' . htmlspecialchars($user_data['parent_phone'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="09171234567"></div>';
-                    echo '<div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">Parent Email (optional)</label>';
-                    echo '<input type="email" name="parent_email" value="' . htmlspecialchars($user_data['parent_email'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="parent@email.com"></div>';
-                    echo '</div><button type="submit" class="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">Update Parent Contact</button>';
-                    echo '</div></form></div></div>';
-                    break;
-                    
-                default:
-                    echo '<div class="bg-white rounded-lg shadow p-6">';
-                    echo '<h2 class="text-xl font-semibold mb-4">Welcome to Student Dashboard</h2>';
-                    echo '<p class="text-gray-600">Use the navigation menu to access your records, notifications, and settings.</p>';
-                    echo '</div>';
-                    break;
-            }
-            ?>
-            <?php
             // Get student's enrollment info (needed for all pages)
             $stmt = $db->prepare("
                 SELECT ce.*, s.name as section_name, s.grade_level,
@@ -205,8 +132,150 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             ");
             $stmt->execute([$_SESSION['user_id']]);
             $enrollment = $stmt->fetch();
-            
+
             switch($currentPage) {
+                case 'settings':
+                    // Handle LRN update
+                    if ($_POST['action'] ?? '' === 'update_lrn') {
+                        $lrn = trim($_POST['lrn'] ?? '');
+
+                        // Basic validation for LRN (assuming 12-digit format)
+                        if (empty($lrn)) {
+                            echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">LRN cannot be empty.</div>';
+                        } elseif (!preg_match('/^\d{12}$/', $lrn)) {
+                            echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">LRN must be exactly 12 digits.</div>';
+                        } else {
+                            try {
+                                $stmt = $db->prepare("UPDATE users SET lrn = ? WHERE id = ?");
+                                $stmt->execute([$lrn, $_SESSION['user_id']]);
+                                $_SESSION['lrn'] = $lrn; // Update session
+                                echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">LRN updated successfully!</div>';
+                            } catch (Exception $e) {
+                                echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">Error updating LRN.</div>';
+                            }
+                        }
+                    }
+
+                    // Handle parent contact update
+                    if ($_POST['action'] ?? '' === 'update_parent_contact') {
+                        $parent_name = $_POST['parent_name'] ?? '';
+                        $parent_phone = $_POST['parent_phone'] ?? '';
+                        $parent_email = $_POST['parent_email'] ?? '';
+
+                        try {
+                            // Add columns if they don't exist
+                            try {
+                                $db->exec("ALTER TABLE users ADD COLUMN parent_name VARCHAR(255)");
+                            } catch (Exception $e) {}
+                            try {
+                                $db->exec("ALTER TABLE users ADD COLUMN parent_email VARCHAR(255)");
+                            } catch (Exception $e) {}
+
+                            $stmt = $db->prepare("UPDATE users SET parent_name = ?, parent_phone = ?, parent_email = ? WHERE id = ?");
+                            $stmt->execute([$parent_name, $parent_phone, $parent_email, $_SESSION['user_id']]);
+                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Parent contact updated successfully!</div>';
+                        } catch (Exception $e) {
+                            echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">Error updating parent contact.</div>';
+                        }
+                    }
+
+                    // Handle settings update
+                    if ($_POST['action'] ?? '' === 'update_preferences') {
+                        $email_notifications = isset($_POST['email_notifications']) ? 1 : 0;
+                        $sms_reminders = isset($_POST['sms_reminders']) ? 1 : 0;
+                        $weekly_reports = isset($_POST['weekly_reports']) ? 1 : 0;
+
+                        try {
+                            $stmt = $db->prepare("
+                                INSERT INTO user_preferences (user_id, email_notifications, sms_reminders, weekly_reports)
+                                VALUES (?, ?, ?, ?)
+                                ON DUPLICATE KEY UPDATE
+                                email_notifications = VALUES(email_notifications),
+                                sms_reminders = VALUES(sms_reminders),
+                                weekly_reports = VALUES(weekly_reports)
+                            ");
+                            $stmt->execute([$_SESSION['user_id'], $email_notifications, $sms_reminders, $weekly_reports]);
+                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Preferences updated successfully!</div>';
+                        } catch (Exception $e) {
+                            // Create table if it doesn't exist
+                            $db->exec("
+                                CREATE TABLE IF NOT EXISTS user_preferences (
+                                    user_id VARCHAR(36) PRIMARY KEY,
+                                    email_notifications BOOLEAN DEFAULT TRUE,
+                                    sms_reminders BOOLEAN DEFAULT FALSE,
+                                    weekly_reports BOOLEAN DEFAULT TRUE,
+                                    FOREIGN KEY (user_id) REFERENCES users(id)
+                                )
+                            ");
+                            $stmt->execute([$_SESSION['user_id'], $email_notifications, $sms_reminders, $weekly_reports]);
+                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Preferences updated successfully!</div>';
+                        }
+                    }
+
+                    // Get current user data including parent info
+                    $stmt = $db->prepare("SELECT parent_name, parent_phone, parent_email FROM users WHERE id = ?");
+                    $stmt->execute([$_SESSION['user_id']]);
+                    $user_data = $stmt->fetch() ?: ['parent_name' => '', 'parent_phone' => '', 'parent_email' => ''];
+
+                    // Get current preferences
+                    try {
+                        $stmt = $db->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
+                        $stmt->execute([$_SESSION['user_id']]);
+                        $prefs = $stmt->fetch() ?: ['email_notifications' => 1, 'sms_reminders' => 0, 'weekly_reports' => 1];
+                    } catch (Exception $e) {
+                        $prefs = ['email_notifications' => 1, 'sms_reminders' => 0, 'weekly_reports' => 1];
+                    }
+
+                    echo '<div class="bg-white rounded-lg shadow">';
+                    echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Student Settings</h2></div>';
+                    echo '<div class="p-6">';
+                    echo '<div class="space-y-6">';
+
+                    echo '<div><h3 class="font-medium mb-3">Profile Information</h3>';
+                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Name</label>';
+                    echo '<input type="text" value="' . htmlspecialchars($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email</label>';
+                    echo '<input type="email" value="' . htmlspecialchars($_SESSION['email']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                    if ($enrollment) {
+                        echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Section</label>';
+                        echo '<input type="text" value="' . htmlspecialchars($enrollment['section_name']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                        echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Grade Level</label>';
+                        echo '<input type="text" value="Grade ' . $enrollment['grade_level'] . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                    }
+                    echo '</div></div>';
+
+                    // LRN Update Form
+                    echo '<form method="POST"><input type="hidden" name="action" value="update_lrn">';
+                    echo '<div><h3 class="font-medium mb-3">Learner Reference Number (LRN)</h3>';
+                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+                    echo '<div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">LRN</label>';
+                    echo '<input type="text" name="lrn" value="' . htmlspecialchars($_SESSION['lrn'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="Enter your 12-digit LRN" maxlength="12" pattern="\d{12}" title="LRN must be exactly 12 digits"></div>';
+                    echo '</div><button type="submit" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Update LRN</button></div></form>';
+
+                    // Parent Contact Information
+                    echo '<form method="POST"><input type="hidden" name="action" value="update_parent_contact">';
+                    echo '<div><h3 class="font-medium mb-3">Parent/Guardian Contact</h3>';
+                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent/Guardian Name</label>';
+                    echo '<input type="text" name="parent_name" value="' . htmlspecialchars($user_data['parent_name'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="Enter parent/guardian name"></div>';
+                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent Phone Number</label>';
+                    echo '<input type="text" name="parent_phone" value="' . htmlspecialchars($user_data['parent_phone'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="09171234567"></div>';
+                    echo '<div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">Parent Email (optional)</label>';
+                    echo '<input type="email" name="parent_email" value="' . htmlspecialchars($user_data['parent_email'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="parent@email.com"></div>';
+                    echo '</div><button type="submit" class="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">Update Parent Contact</button></div></form>';
+
+                    echo '<form method="POST"><input type="hidden" name="action" value="update_preferences">';
+                    echo '<div><h3 class="font-medium mb-3">Notification Preferences</h3>';
+                    echo '<div class="space-y-3">';
+                    $checked1 = $prefs['email_notifications'] ? 'checked' : '';
+                    $checked2 = $prefs['sms_reminders'] ? 'checked' : '';
+                    $checked3 = $prefs['weekly_reports'] ? 'checked' : '';
+                    echo '<label class="flex items-center"><input type="checkbox" name="email_notifications" class="mr-2" ' . $checked1 . '> Email notifications for new grades</label>';
+                    echo '<label class="flex items-center"><input type="checkbox" name="sms_reminders" class="mr-2" ' . $checked2 . '> SMS reminders for assignments</label>';
+                    echo '<label class="flex items-center"><input type="checkbox" name="weekly_reports" class="mr-2" ' . $checked3 . '> Weekly progress reports</label>';
+                    echo '</div><button type="submit" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Save Preferences</button></div></form></div></div></div>';
+                    break;
                 case 'view-records':
                     // Handle feedback response
                     if ($_POST['action'] ?? '' === 'respond_feedback') {
@@ -252,7 +321,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     $stmt->execute([$_SESSION['user_id']]);
                     $grades = $stmt->fetchAll();
                     
-                    echo '<div class="bg-white rounded-lg shadow">';
+                    echo '<div class="bg-white rounded-lg shadow mt-6">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">My Grades</h2></div>';
                     echo '<div class="p-6">';
                     if ($grades) {
@@ -433,7 +502,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         $feedback_list = [];
                     }
                     
-                    echo '<div class="bg-white rounded-lg shadow">';
+                    echo '<div class="bg-white rounded-lg shadow mt-6">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Feedback / Record Correction Request</h2></div>';
                     echo '<div class="p-6">';
                     echo '<div class="mb-6"><p class="text-gray-600">Submit feedback to teachers or request record corrections.</p></div>';
@@ -551,8 +620,8 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         $stmt->execute([$_SESSION['user_id']]);
                         $notifications = $stmt->fetchAll();
                     }
-                    
-                    echo '<div class="bg-white rounded-lg shadow">';
+
+                    echo '<div class="bg-white rounded-lg shadow mt-6">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Notifications</h2></div>';
                     echo '<div class="p-6">';
                     
@@ -578,120 +647,6 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         echo '<p class="text-gray-600">No notifications yet.</p>';
                     }
                     echo '</div></div>';
-                    break;
-                    
-                case 'settings':
-                    // Handle parent contact update
-                    if ($_POST['action'] ?? '' === 'update_parent_contact') {
-                        $parent_name = $_POST['parent_name'] ?? '';
-                        $parent_phone = $_POST['parent_phone'] ?? '';
-                        $parent_email = $_POST['parent_email'] ?? '';
-                        
-                        try {
-                            $stmt = $db->prepare("UPDATE users SET parent_name = ?, parent_phone = ?, parent_email = ? WHERE id = ?");
-                            $stmt->execute([$parent_name, $parent_phone, $parent_email, $_SESSION['user_id']]);
-                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Parent contact updated successfully!</div>';
-                        } catch (Exception $e) {
-                            // Add columns if they don't exist
-                            try {
-                                $db->exec("ALTER TABLE users ADD COLUMN parent_name VARCHAR(255)");
-                                $db->exec("ALTER TABLE users ADD COLUMN parent_email VARCHAR(255)");
-                                $stmt->execute([$parent_name, $parent_phone, $parent_email, $_SESSION['user_id']]);
-                                echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Parent contact updated successfully!</div>';
-                            } catch (Exception $e2) {
-                                echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">Error updating parent contact.</div>';
-                            }
-                        }
-                    }
-                    
-                    // Handle settings update
-                    if ($_POST['action'] ?? '' === 'update_preferences') {
-                        $email_notifications = isset($_POST['email_notifications']) ? 1 : 0;
-                        $sms_reminders = isset($_POST['sms_reminders']) ? 1 : 0;
-                        $weekly_reports = isset($_POST['weekly_reports']) ? 1 : 0;
-                        
-                        try {
-                            $stmt = $db->prepare("
-                                INSERT INTO user_preferences (user_id, email_notifications, sms_reminders, weekly_reports)
-                                VALUES (?, ?, ?, ?)
-                                ON DUPLICATE KEY UPDATE 
-                                email_notifications = VALUES(email_notifications),
-                                sms_reminders = VALUES(sms_reminders),
-                                weekly_reports = VALUES(weekly_reports)
-                            ");
-                            $stmt->execute([$_SESSION['user_id'], $email_notifications, $sms_reminders, $weekly_reports]);
-                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Preferences updated successfully!</div>';
-                        } catch (Exception $e) {
-                            // Create table if it doesn't exist
-                            $db->exec("
-                                CREATE TABLE IF NOT EXISTS user_preferences (
-                                    user_id VARCHAR(36) PRIMARY KEY,
-                                    email_notifications BOOLEAN DEFAULT TRUE,
-                                    sms_reminders BOOLEAN DEFAULT FALSE,
-                                    weekly_reports BOOLEAN DEFAULT TRUE,
-                                    FOREIGN KEY (user_id) REFERENCES users(id)
-                                )
-                            ");
-                            $stmt->execute([$_SESSION['user_id'], $email_notifications, $sms_reminders, $weekly_reports]);
-                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Preferences updated successfully!</div>';
-                        }
-                    }
-                    
-                    // Get current user data including parent info
-                    $stmt = $db->prepare("SELECT parent_name, parent_phone, parent_email FROM users WHERE id = ?");
-                    $stmt->execute([$_SESSION['user_id']]);
-                    $user_data = $stmt->fetch() ?: ['parent_name' => '', 'parent_phone' => '', 'parent_email' => ''];
-                    
-                    // Get current preferences
-                    try {
-                        $stmt = $db->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
-                        $stmt->execute([$_SESSION['user_id']]);
-                        $prefs = $stmt->fetch() ?: ['email_notifications' => 1, 'sms_reminders' => 0, 'weekly_reports' => 1];
-                    } catch (Exception $e) {
-                        $prefs = ['email_notifications' => 1, 'sms_reminders' => 0, 'weekly_reports' => 1];
-                    }
-                    
-                    echo '<div class="bg-white rounded-lg shadow">';
-                    echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Student Settings</h2></div>';
-                    echo '<div class="p-6">';
-                    echo '<div class="space-y-6">';
-                    
-                    echo '<div><h3 class="font-medium mb-3">Profile Information</h3>';
-                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Name</label>';
-                    echo '<input type="text" value="' . htmlspecialchars($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email</label>';
-                    echo '<input type="email" value="' . htmlspecialchars($_SESSION['email']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
-                    if ($enrollment) {
-                        echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Section</label>';
-                        echo '<input type="text" value="' . htmlspecialchars($enrollment['section_name']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
-                        echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Grade Level</label>';
-                        echo '<input type="text" value="Grade ' . $enrollment['grade_level'] . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
-                    }
-                    echo '</div></div>';
-                    
-                    // Parent Contact Information
-                    echo '<form method="POST"><input type="hidden" name="action" value="update_parent_contact">';
-                    echo '<div><h3 class="font-medium mb-3">Parent/Guardian Contact</h3>';
-                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent/Guardian Name</label>';
-                    echo '<input type="text" name="parent_name" value="' . htmlspecialchars($user_data['parent_name'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="Enter parent/guardian name"></div>';
-                    echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent Phone Number</label>';
-                    echo '<input type="text" name="parent_phone" value="' . htmlspecialchars($user_data['parent_phone'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="09171234567"></div>';
-                    echo '<div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">Parent Email (optional)</label>';
-                    echo '<input type="email" name="parent_email" value="' . htmlspecialchars($user_data['parent_email'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="parent@email.com"></div>';
-                    echo '</div><button type="submit" class="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">Update Parent Contact</button></div></form>';
-                    
-                    echo '<form method="POST"><input type="hidden" name="action" value="update_preferences">';
-                    echo '<div><h3 class="font-medium mb-3">Notification Preferences</h3>';
-                    echo '<div class="space-y-3">';
-                    $checked1 = $prefs['email_notifications'] ? 'checked' : '';
-                    $checked2 = $prefs['sms_reminders'] ? 'checked' : '';
-                    $checked3 = $prefs['weekly_reports'] ? 'checked' : '';
-                    echo '<label class="flex items-center"><input type="checkbox" name="email_notifications" class="mr-2" ' . $checked1 . '> Email notifications for new grades</label>';
-                    echo '<label class="flex items-center"><input type="checkbox" name="sms_reminders" class="mr-2" ' . $checked2 . '> SMS reminders for assignments</label>';
-                    echo '<label class="flex items-center"><input type="checkbox" name="weekly_reports" class="mr-2" ' . $checked3 . '> Weekly progress reports</label>';
-                    echo '</div><button type="submit" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Save Preferences</button></div></form></div></div></div>';
                     break;
                 default:
                     ?>
@@ -758,7 +713,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             ?>
             <div class="space-y-6">
                 <!-- Welcome Section -->
-                <div class="bg-white rounded-lg shadow">
+                <div class="bg-white rounded-lg shadow mt-6">
                     <div class="px-6 py-4 border-b">
                         <h2 class="text-xl font-semibold">Welcome, <?php echo htmlspecialchars($_SESSION['first_name']); ?>!</h2>
                     </div>
@@ -813,7 +768,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         <h3 class="text-lg font-medium text-gray-900">Enrollment Information</h3>
                     </div>
                     <div class="p-6">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700">Section</label>
                                 <p class="mt-1 text-sm text-gray-900"><?php echo htmlspecialchars($enrollment['section_name']); ?></p>
@@ -825,6 +780,10 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                             <div>
                                 <label class="block text-sm font-medium text-gray-700">Class Adviser</label>
                                 <p class="mt-1 text-sm text-gray-900"><?php echo $enrollment['adviser_name'] ?: 'No Adviser Assigned'; ?></p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">LRN</label>
+                                <p class="mt-1 text-sm text-gray-900"><?php echo htmlspecialchars($_SESSION['lrn'] ?? 'Not Available'); ?></p>
                             </div>
                         </div>
                     </div>

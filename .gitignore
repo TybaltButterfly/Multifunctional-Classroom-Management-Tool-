@@ -1,26 +1,48 @@
-# Ignore sensitive configuration files
+# =========================
+# Sensitive configuration
+# =========================
+.env
+config/database-local.php
 config/database.php
+config/credentials.json
 sms-config.php
+auth/gmail.php
 
-# Ignore uploaded files
+# =========================
+# Dependencies
+# =========================
+/vendor/
+node_modules/
+
+# =========================
+# Uploads
+# =========================
 uploads/*
 !uploads/.gitkeep
 
-# Ignore temporary files
+# =========================
+# Temporary / logs
+# =========================
 *.tmp
 *.log
 *.bak
 
-# Ignore IDE files
+# =========================
+# IDE / Editor
+# =========================
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# Ignore OS files
+# =========================
+# OS files
+# =========================
 .DS_Store
 Thumbs.db
 
-# Ignore backup files
+# =========================
+# Backup files
+# =========================
 *~
 *.orig

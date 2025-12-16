@@ -1,12 +1,12 @@
 <?php
 ob_start();
 session_start();
-require_once 'config/database.php';
+require_once 'config/database-local.php';
 require_once 'adviser-functions.php';
 require_once 'workflow-rules.php';
 require_once 'teacher-notifications.php';
 
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'TEACHER') {
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'], ['TEACHER', 'ADVISER'])) {
     header('Location: login.php');
     exit();
 }
@@ -14,6 +14,30 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'TEACHER') {
 $db = getDB();
 $currentPage = $_GET['page'] ?? 'dashboard';
 $isAdviser = isAdviser($_SESSION['user_id'], $db);
+
+// ----------------------------
+// Handle POST actions first
+// ----------------------------
+$message = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+
+    if ($action === 'submit_to_admin') {
+        $package_id = $_POST['package_id'] ?? null;
+        if ($package_id) {
+            if (submitPackageToAdmin($package_id, $_SESSION['user_id'], $db)) {
+                $message = '<div class="bg-green-500 text-white p-3 rounded mb-4">Package submitted to Admin successfully.</div>';
+            } else {
+                $message = '<div class="bg-red-500 text-white p-3 rounded mb-4">Failed to submit package to Admin.</div>';
+            }
+        } else {
+            $message = '<div class="bg-red-500 text-white p-3 rounded mb-4">Invalid package ID.</div>';
+        }
+    }
+
+    // You can add other POST actions here, like 'returnPackage'
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -245,10 +269,6 @@ $isAdviser = isAdviser($_SESSION['user_id'], $db);
                 </div>
                 
                 <div class="space-y-1">
-                    <a href="?page=select-class-subject" class="nav-item flex items-center px-3 py-2 text-sm text-gray-700 rounded-md hover:bg-gray-100 <?php echo $currentPage === 'select-class-subject' ? 'active' : ''; ?>">
-                        <i class="fas fa-briefcase w-5 mr-3"></i>
-                        <span>Select Class/Subject from Timetable</span>
-                    </a>
                     <div class="relative">
                         <button onclick="toggleAttendanceDropdown()" class="nav-item flex items-center justify-between w-full px-3 py-2 text-sm text-gray-700 rounded-md hover:bg-gray-100 <?php echo $currentPage === 'daily-attendance' ? 'active' : ''; ?>">
                             <div class="flex items-center">
@@ -335,14 +355,6 @@ $isAdviser = isAdviser($_SESSION['user_id'], $db);
                 </div>
             </div>
         </nav>
-        
-        <!-- Logout -->
-        <div class="absolute bottom-0 w-full p-4 border-t">
-            <a href="logout.php" class="flex items-center px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md">
-                <i class="fas fa-sign-out-alt w-5 mr-3"></i>
-                Logout
-            </a>
-        </div>
     </div>
 
     <!-- Main Content -->
@@ -359,7 +371,6 @@ $isAdviser = isAdviser($_SESSION['user_id'], $db);
                     <h1 class="text-xl font-semibold text-gray-900">
                         <?php 
                         switch($currentPage) {
-                            case 'select-class-subject': echo 'Select Class/Subject from Timetable'; break;
                             case 'daily-attendance': echo 'Daily Attendance'; break;
                             case 'encode-records': echo 'Encode Records'; break;
                             case 'my-quarter-package': echo 'My Quarter Package'; break;
@@ -420,6 +431,7 @@ $isAdviser = isAdviser($_SESSION['user_id'], $db);
                     $stmt->execute([$_SESSION['user_id']]);
                     $classes = $stmt->fetchAll();
                     
+                
                     echo '<div class="bg-white rounded-lg shadow">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Select Class/Subject from Timetable</h2></div>';
                     echo '<div class="p-6">';
@@ -442,6 +454,7 @@ $isAdviser = isAdviser($_SESSION['user_id'], $db);
                         echo '<p class="text-gray-600">No classes assigned. Contact administrator for class assignments.</p>';
                     }
                     echo '</div></div>';
+                    
                     
                     echo '<script>';
                     echo 'document.addEventListener("DOMContentLoaded", function() {';
@@ -1689,28 +1702,36 @@ $isAdviser = isAdviser($_SESSION['user_id'], $db);
                             }
                         }
                         
-                        if ($_POST['action'] ?? '' === 'submit_to_admin') {
-                            $package_id = $_POST['package_id'];
-                            
-                            // Check completeness
-                            $stmt = $db->prepare("
-                                SELECT COUNT(DISTINCT g.student_id) as grades_count, COUNT(DISTINCT ce.student_id) as total_students
-                                FROM quarter_packages qp
-                                JOIN class_enrollments ce ON qp.section_id = ce.section_id AND ce.is_active = 1
-                                LEFT JOIN grades g ON qp.id = g.quarter_package_id AND g.grade_type = 'FINAL'
-                                WHERE qp.id = ?
-                            ");
+                    if ($_POST['action'] ?? '' === 'submit_to_admin') {
+                        $package_id = $_POST['package_id'];
+                        
+                        // Check completeness
+                        $stmt = $db->prepare("
+                            SELECT COUNT(DISTINCT g.student_id) as grades_count, COUNT(DISTINCT ce.student_id) as total_students
+                            FROM quarter_packages qp
+                            JOIN class_enrollments ce ON qp.section_id = ce.section_id AND ce.is_active = 1
+                            LEFT JOIN grades g ON qp.id = g.quarter_package_id AND g.grade_type = 'FINAL'
+                            WHERE qp.id = ?
+                        ");
+                        $stmt->execute([$package_id]);
+                        $validation = $stmt->fetch();
+                        
+                        if ($validation['grades_count'] >= $validation['total_students'] && $validation['total_students'] > 0) {
+                            $stmt = $db->prepare("UPDATE quarter_packages SET status = 'Adviser Approved', adviser_approved_at = NOW(), updated_at = NOW() WHERE id = ?");
                             $stmt->execute([$package_id]);
-                            $validation = $stmt->fetch();
-                            
-                            if ($validation['grades_count'] >= $validation['total_students'] && $validation['total_students'] > 0) {
-                                $stmt = $db->prepare("UPDATE quarter_packages SET status = 'Adviser Approved', adviser_approved_at = NOW(), updated_at = NOW() WHERE id = ?");
-                                $stmt->execute([$package_id]);
-                                echo '<div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded shadow-lg z-50">Package submitted to Admin successfully.</div>';
-                            } else {
-                                echo '<div id="toast" class="fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded shadow-lg z-50">Cannot submit incomplete package.</div>';
-                            }
+                            echo '<div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded shadow-lg z-50">Package submitted to Admin successfully.</div>';
+                        } else {
+                            echo '<div id="toast" class="fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded shadow-lg z-50">Cannot submit incomplete package.</div>';
                         }
+
+                        // Auto-hide toast after 3 seconds
+                        echo '<script>
+                            setTimeout(() => {
+                                const toast = document.getElementById("toast");
+                                if(toast) toast.style.display = "none";
+                            }, 3000);
+                        </script>';
+                    }
                         
                         // Get adviser packages
                         $packages = getAdviserQuarterPackages($_SESSION['user_id'], $db);
@@ -1743,10 +1764,20 @@ $isAdviser = isAdviser($_SESSION['user_id'], $db);
                                 echo '<a href="?page=package-review&id=' . $package['id'] . '" class="bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700 mr-1">View</a>';
                                 
                                 if ($package['status'] === 'Submitted') {
+                                    // Return button (calls JavaScript function)
                                     echo '<button onclick="returnPackage(\'' . $package['id'] . '\')" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700 mr-1">Return</button>';
-                                    echo '<form method="POST" class="inline" onsubmit="return confirm(\'Submit package to Admin?\');"><input type="hidden" name="action" value="submit_to_admin"><input type="hidden" name="package_id" value="' . $package['id'] . '"><button type="submit" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700">Submit to Admin</button></form>';
+                                
+                                    // Submit to Admin form
+                                    // 1. The form uses POST
+                                    // 2. Hidden inputs send the package ID and action
+                                    // 3. Confirmation popup before submitting
+                                    echo '<form method="POST" action="?page=adviser_panel" class="inline" onsubmit="return confirm(\'Submit package to Admin?\');">';
+                                    echo '<input type="hidden" name="action" value="submit_to_admin">';
+                                    echo '<input type="hidden" name="package_id" value="' . htmlspecialchars($package['id']) . '">';
+                                    echo '<button type="submit" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700">Submit to Admin</button>';
+                                    echo '</form>';
                                 }
-                                echo '</td></tr>';
+                                                                echo '</td></tr>';
                             }
                             echo '</tbody></table></div>';
                         } else {

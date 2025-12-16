@@ -18,7 +18,8 @@ CREATE TABLE users (
     contact_number VARCHAR(255),
     address TEXT,
     parent_name VARCHAR(255),
-    parent_contact VARCHAR(255),
+    parent_phone VARCHAR(255),
+    parent_email VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );

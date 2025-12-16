@@ -1,6 +1,6 @@
 <?php
 require_once 'sms-config.php';
-require_once 'config/database.php';
+require_once 'config/database-local.php';
 
 // Download Twilio SDK from: https://github.com/twilio/twilio-php
 // Extract to: twilio-php folder in your project root
@@ -14,49 +14,63 @@ function sendSMS($to, $message, $sender_id = null, $context = 'general') {
     if (!SMS_ENABLED) {
         return ['success' => false, 'message' => 'SMS is disabled'];
     }
-    
+
+    // Format phone number
+    $formattedTo = formatPhoneNumber($to);
+    if (!$formattedTo) {
+        return ['success' => false, 'message' => 'Invalid phone number format'];
+    }
+
     try {
-        // Format phone number
-        $to = formatPhoneNumber($to);
-        if (!$to) {
-            return ['success' => false, 'message' => 'Invalid phone number format'];
-        }
-        
         // Initialize Twilio client
         $client = new Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
-        
+
         // Send SMS
         $twilioMessage = $client->messages->create(
-            $to,
+            $formattedTo,
             [
                 'from' => TWILIO_PHONE_NUMBER,
                 'body' => $message
             ]
         );
-        
-        // Log SMS
+
+        // Log SMS success
         if (SMS_LOG_ENABLED) {
-            logSMS($to, $message, 'sent', $sender_id, $context, $twilioMessage->sid);
+            logSMS($formattedTo, $message, 'sent', $sender_id, $context, $twilioMessage->sid);
         }
-        
+
         return [
-            'success' => true, 
+            'success' => true,
             'message' => 'SMS sent successfully',
             'sid' => $twilioMessage->sid
         ];
-        
-    } catch (Exception $e) {
-        // Log error
+
+    } catch (\Twilio\Exceptions\RestException $e) {
+        // This catches Twilio-specific errors
+        $errorMsg = "Twilio Error ({$e->getCode()}): {$e->getMessage()}";
+
         if (SMS_LOG_ENABLED) {
-            logSMS($to, $message, 'failed', $sender_id, $context, null, $e->getMessage());
+            logSMS($formattedTo, $message, 'failed', $sender_id, $context, null, $errorMsg);
         }
-        
+
         return [
-            'success' => false, 
+            'success' => false,
+            'message' => "SMS failed: $errorMsg"
+        ];
+
+    } catch (Exception $e) {
+        // General PHP errors
+        if (SMS_LOG_ENABLED) {
+            logSMS($formattedTo, $message, 'failed', $sender_id, $context, null, $e->getMessage());
+        }
+
+        return [
+            'success' => false,
             'message' => 'SMS failed: ' . $e->getMessage()
         ];
     }
 }
+
 
 /**
  * Format phone number for Twilio
@@ -81,38 +95,38 @@ function formatPhoneNumber($phone) {
  * Log SMS activity
  */
 function logSMS($to, $message, $status, $sender_id, $context, $twilio_sid = null, $error = null) {
-    $conn = getDB();
-    
-    $stmt = $conn->prepare("
-        INSERT INTO sms_log (to_number, message, status, sender_id, context, twilio_sid, error_message, created_at) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+    $pdo = getDB();
+    $stmt = $pdo->prepare("
+        INSERT INTO sms_log 
+        (to_number, message, status, sender_id, context, twilio_sid, error_message, created_at)
+        VALUES (:to, :msg, :status, :sender, :context, :sid, :error, NOW())
     ");
-    
-    $stmt->bind_param("sssssss", $to, $message, $status, $sender_id, $context, $twilio_sid, $error);
-    $stmt->execute();
-    $stmt->close();
+    $stmt->execute([
+        ':to' => $to,
+        ':msg' => $message,
+        ':status' => $status,
+        ':sender' => $sender_id,
+        ':context' => $context,
+        ':sid' => $twilio_sid,
+        ':error' => $error
+    ]);
 }
 
 /**
  * Send notification SMS to teacher about student feedback
  */
 function sendTeacherFeedbackNotification($teacher_id, $student_name, $subject, $feedback) {
-    $conn = getDB();
-    
-    // Get teacher phone
-    $stmt = $conn->prepare("SELECT phone, CONCAT(first_name, ' ', last_name) as name FROM users WHERE id = ?");
-    $stmt->bind_param("s", $teacher_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $teacher = $result->fetch_assoc();
-    $stmt->close();
-    
+    $pdo = getDB();
+    $stmt = $pdo->prepare("SELECT phone, CONCAT(first_name, ' ', last_name) AS name FROM users WHERE id = :id");
+    $stmt->execute([':id' => $teacher_id]);
+    $teacher = $stmt->fetch(PDO::FETCH_ASSOC);
+
     if (!$teacher || !$teacher['phone']) {
         return ['success' => false, 'message' => 'Teacher phone not found'];
     }
-    
-    $message = "New student feedback from {$student_name} for {$subject}: " . substr($feedback, 0, 100) . (strlen($feedback) > 100 ? '...' : '');
-    
+
+    $message = "New student feedback from {$student_name} for {$subject}: " . 
+               substr($feedback, 0, 100) . (strlen($feedback) > 100 ? '...' : '');
     return sendSMS($teacher['phone'], $message, $teacher_id, 'teacher_feedback');
 }
 
@@ -120,38 +134,28 @@ function sendTeacherFeedbackNotification($teacher_id, $student_name, $subject, $
  * Send grade release notification to student/parent
  */
 function sendGradeReleaseNotification($student_id, $quarter, $subject = null) {
-    $conn = getDB();
-    
-    // Get student and parent phone
-    $stmt = $conn->prepare("
-        SELECT phone, parent_phone, CONCAT(first_name, ' ', last_name) as name 
-        FROM users WHERE id = ?
+    $pdo = getDB();
+    $stmt = $pdo->prepare("
+        SELECT phone, parent_phone, CONCAT(first_name, ' ', last_name) AS name
+        FROM users WHERE id = :id
     ");
-    $stmt->bind_param("s", $student_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $student = $result->fetch_assoc();
-    $stmt->close();
-    
+    $stmt->execute([':id' => $student_id]);
+    $student = $stmt->fetch(PDO::FETCH_ASSOC);
+
     if (!$student) {
         return ['success' => false, 'message' => 'Student not found'];
     }
-    
+
     $subject_text = $subject ? " for {$subject}" : "";
     $message = "Grades for {$student['name']} - Quarter {$quarter}{$subject_text} have been released. Check the student portal.";
-    
+
     $results = [];
-    
-    // Send to student
     if ($student['phone']) {
         $results['student'] = sendSMS($student['phone'], $message, $student_id, 'grade_release');
     }
-    
-    // Send to parent
     if ($student['parent_phone']) {
         $results['parent'] = sendSMS($student['parent_phone'], $message, $student_id, 'grade_release');
     }
-    
     return $results;
 }
 
@@ -160,11 +164,9 @@ function sendGradeReleaseNotification($student_id, $quarter, $subject = null) {
  */
 function sendBulkSMS($recipients, $message, $sender_id, $context = 'announcement') {
     $results = [];
-    
     foreach ($recipients as $recipient) {
         $phone = is_array($recipient) ? $recipient['phone'] : $recipient;
         $name = is_array($recipient) ? $recipient['name'] : '';
-        
         if ($phone) {
             $results[] = [
                 'phone' => $phone,
@@ -173,7 +175,6 @@ function sendBulkSMS($recipients, $message, $sender_id, $context = 'announcement
             ];
         }
     }
-    
     return $results;
 }
 ?>

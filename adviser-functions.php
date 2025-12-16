@@ -197,7 +197,7 @@ function renderAdviserClassList($db, $user_id) {
             echo '<td class="px-4 py-2 text-center">';
             echo '<div class="flex justify-center space-x-1">';
 
-            echo '<button onclick="viewProfile(\'' . $student['id'] . '\', \'' . htmlspecialchars($student['first_name'] . ' ' . $student['last_name']) . '\', \'' . htmlspecialchars($student['email'] ?? '') . '\', \'' . htmlspecialchars($student['contact_number'] ?? '') . '\', \'' . htmlspecialchars($student['parent_name'] ?? '') . '\', \'' . htmlspecialchars($student['parent_contact'] ?? '') . '\')" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700">Profile</button>';
+            echo '<button onclick="viewProfile(\''.$student['id'].'\', \''.htmlspecialchars($student['first_name'].' '.$student['last_name']).'\', \''.htmlspecialchars($student['email'] ?? '').'\', \''.htmlspecialchars($student['parent_name'] ?? '').'\', \''.htmlspecialchars($student['parent_phone'] ?? '').'\')" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700">Profile</button>';
             echo '<button onclick="sendSMSToParent(\'' . $student['id'] . '\', \'' . htmlspecialchars($student['first_name'] . ' ' . $student['last_name']) . '\')" class="bg-purple-600 text-white px-2 py-1 rounded text-xs hover:bg-purple-700">SMS Parent</button>';
             echo '</div></td></tr>';
         }
@@ -225,8 +225,7 @@ function renderAdviserClassList($db, $user_id) {
     echo '<div class="space-y-2 text-sm">';
     echo '<div><strong>Name:</strong> <span id="profileName"></span></div>';
     echo '<div><strong>Email:</strong> <span id="profileEmail"></span></div>';
-    echo '<div><strong>Contact:</strong> <span id="profileContact"></span></div>';
-    echo '<div><strong>Parent:</strong> <span id="profileParent"></span></div>';
+    echo '<div><strong>Parent/Guardian:</strong> <span id="profileParent"></span></div>';
     echo '<div><strong>Parent Contact:</strong> <span id="profileParentContact"></span></div>';
     echo '</div></div>';
     
@@ -243,7 +242,6 @@ function renderAdviserClassList($db, $user_id) {
     // Quick Actions
     echo '<div class="mt-6 flex space-x-3">';
     echo '<button onclick="copyParentContact()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Copy Parent Contact</button>';
-    echo '<button onclick="sendSMSToParent(currentStudentId, document.getElementById(\"profileName\").textContent)" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">SMS Parent</button>';
     echo '</div></div></div></div></div>';
     
     // SMS Confirmation Modal
@@ -490,10 +488,9 @@ function renderAdviserScripts() {
 
     echo 'let currentParentContact = "";';
     echo 'let currentStudentId = "";';
-    echo 'function viewProfile(id, name, email, contact, parent, parentContact) {';
+    echo 'function viewProfile(id, name, email, parent, parentContact) {';
     echo '  document.getElementById("profileName").textContent = name;';
     echo '  document.getElementById("profileEmail").textContent = email || "N/A";';
-    echo '  document.getElementById("profileContact").textContent = contact || "N/A";';
     echo '  document.getElementById("profileParent").textContent = parent || "N/A";';
     echo '  document.getElementById("profileParentContact").textContent = parentContact || "N/A";';
     echo '  currentParentContact = parentContact;';
@@ -638,9 +635,11 @@ function submitPackageToAdmin($package_id, $adviser_id, $db) {
             SET qp.status = 'Adviser Approved', qp.updated_at = NOW()
             WHERE qp.id = ? AND s.adviser_id = ?
         ");
-        return $stmt->execute([$package_id, $adviser_id]);
+        return $stmt->execute([$package_id, $adviser_id]); // returns true/false
     } catch (Exception $e) {
+        error_log('submitPackageToAdmin error: ' . $e->getMessage());
         return false;
     }
 }
+
 ?>

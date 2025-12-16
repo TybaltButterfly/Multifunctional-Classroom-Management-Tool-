@@ -2,6 +2,7 @@
 session_start();
 require_once 'auth-check.php';
 require_once 'sms-functions.php';
+$pdo = getDB(); 
 
 // Handle SMS sending
 $message = '';
@@ -36,8 +37,15 @@ if ($_POST['action'] ?? '' === 'send_bulk') {
     }
 }
 
+// Handle delete SMS log
+if ($_POST['action'] ?? '' === 'delete_sms' && !empty($_POST['sms_id'])) {
+    $stmt = $pdo->prepare("DELETE FROM sms_log WHERE id = ?");
+    $stmt->execute([$_POST['sms_id']]);
+    $message = '<div class="alert alert-warning">SMS log deleted successfully!</div>';
+}
+
 // Get SMS log
-$stmt = $conn->prepare("
+$stmt = $pdo->prepare("
     SELECT sl.*, u.first_name, u.last_name 
     FROM sms_log sl 
     LEFT JOIN users u ON sl.sender_id = u.id 
@@ -45,8 +53,8 @@ $stmt = $conn->prepare("
     LIMIT 50
 ");
 $stmt->execute();
-$sms_log = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$sms_log = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+$stmt = null;
 ?>
 
 <!DOCTYPE html>
@@ -56,110 +64,128 @@ $stmt->close();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SMS Interface</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        h2 { font-weight: 600; }
+        .card { margin-bottom: 20px; }
+        .table td, .table th { vertical-align: middle; }
+        .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+    </style>
 </head>
 <body>
-    <div class="container mt-4">
-        <h2>SMS Interface</h2>
-        
-        <?= $message ?>
-        
+<div class="container py-4">
+
+    <!-- Back to Dashboard -->
+    <div class="mb-3">
+        <a href="<?= $_SESSION['role'] ?>-dashboard.php" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <h2 class="mb-4">SMS Interface</h2>
+    
+    <?= $message ?>
+
+    <div class="row g-4">
         <!-- Single SMS -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5>Send Single SMS</h5>
-            </div>
-            <div class="card-body">
-                <form method="POST">
-                    <input type="hidden" name="action" value="send_sms">
-                    <div class="mb-3">
-                        <label class="form-label">Phone Number</label>
-                        <input type="text" name="to" class="form-control" placeholder="09171234567" required>
-                        <small class="text-muted">Format: 09171234567 or +639171234567</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Message</label>
-                        <textarea name="message" class="form-control" rows="3" maxlength="160" required></textarea>
-                        <small class="text-muted">Max 160 characters</small>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Send SMS</button>
-                </form>
-            </div>
-        </div>
-        
-        <!-- Bulk SMS -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5>Send Bulk SMS</h5>
-            </div>
-            <div class="card-body">
-                <form method="POST">
-                    <input type="hidden" name="action" value="send_bulk">
-                    <div class="mb-3">
-                        <label class="form-label">Recipients</label>
-                        <textarea name="recipients" class="form-control" rows="5" placeholder="09171234567&#10;09181234567&#10;09191234567" required></textarea>
-                        <small class="text-muted">One phone number per line</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Recipient Type</label>
-                        <select name="recipient_type" class="form-control">
-                            <option value="students">Students</option>
-                            <option value="parents">Parents</option>
-                            <option value="teachers">Teachers</option>
-                            <option value="mixed">Mixed</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Message</label>
-                        <textarea name="message" class="form-control" rows="3" maxlength="160" required></textarea>
-                        <small class="text-muted">Max 160 characters</small>
-                    </div>
-                    <button type="submit" class="btn btn-warning">Send Bulk SMS</button>
-                </form>
-            </div>
-        </div>
-        
-        <!-- SMS Log -->
-        <div class="card">
-            <div class="card-header">
-                <h5>SMS Log</h5>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>To</th>
-                                <th>Message</th>
-                                <th>Status</th>
-                                <th>Sender</th>
-                                <th>Context</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($sms_log as $log): ?>
-                            <tr>
-                                <td><?= date('M j, H:i', strtotime($log['created_at'])) ?></td>
-                                <td><?= htmlspecialchars($log['to_number']) ?></td>
-                                <td><?= htmlspecialchars(substr($log['message'], 0, 50)) ?><?= strlen($log['message']) > 50 ? '...' : '' ?></td>
-                                <td>
-                                    <span class="badge bg-<?= $log['status'] === 'sent' ? 'success' : ($log['status'] === 'failed' ? 'danger' : 'warning') ?>">
-                                        <?= ucfirst($log['status']) ?>
-                                    </span>
-                                </td>
-                                <td><?= htmlspecialchars(($log['first_name'] ?? '') . ' ' . ($log['last_name'] ?? '')) ?></td>
-                                <td><?= htmlspecialchars($log['context']) ?></td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">Send Single SMS</div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="send_sms">
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="text" name="to" class="form-control" placeholder="09171234567" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Message</label>
+                            <textarea name="message" class="form-control" rows="3" maxlength="160" required></textarea>
+                            <small class="text-muted">Max 160 characters</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Send SMS</button>
+                    </form>
                 </div>
             </div>
         </div>
-        
-        <div class="mt-3">
-            <a href="<?= $_SESSION['role'] ?>-dashboard.php" class="btn btn-secondary">Back to Dashboard</a>
+
+        <!-- Bulk SMS -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">Send Bulk SMS</div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="send_bulk">
+                        <div class="mb-3">
+                            <label class="form-label">Recipients</label>
+                            <textarea name="recipients" class="form-control" rows="5" placeholder="09171234567&#10;09181234567&#10;09191234567" required></textarea>
+                            <small class="text-muted">One phone number per line</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Recipient Type</label>
+                            <select name="recipient_type" class="form-select">
+                                <option value="students">Students</option>
+                                <option value="parents">Parents</option>
+                                <option value="teachers">Teachers</option>
+                                <option value="mixed">Mixed</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Message</label>
+                            <textarea name="message" class="form-control" rows="3" maxlength="160" required></textarea>
+                            <small class="text-muted">Max 160 characters</small>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100">Send Bulk SMS</button>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- SMS Log -->
+    <div class="card mt-3">
+        <div class="card-header">SMS Log</div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-hover table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>To</th>
+                        <th>Message</th>
+                        <th>Status</th>
+                        <th>Sender</th>
+                        <th>Context</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($sms_log as $log): ?>
+                    <tr>
+                        <td><?= date('M j, H:i', strtotime($log['created_at'])) ?></td>
+                        <td><?= htmlspecialchars($log['to_number']) ?></td>
+                        <td><?= htmlspecialchars(substr($log['message'], 0, 50)) ?><?= strlen($log['message']) > 50 ? '...' : '' ?></td>
+                        <td>
+                            <span class="badge bg-<?= $log['status'] === 'sent' ? 'success' : ($log['status'] === 'failed' ? 'danger' : 'secondary') ?>">
+                                <?= ucfirst($log['status']) ?>
+                            </span>
+                        </td>
+                        <td><?= htmlspecialchars(($log['first_name'] ?? '') . ' ' . ($log['last_name'] ?? '')) ?></td>
+                        <td><?= htmlspecialchars($log['context']) ?></td>
+                        <td>
+                            <form method="POST" onsubmit="return confirm('Are you sure to delete this SMS log?');">
+                                <input type="hidden" name="action" value="delete_sms">
+                                <input type="hidden" name="sms_id" value="<?= $log['id'] ?>">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
 </body>
 </html>

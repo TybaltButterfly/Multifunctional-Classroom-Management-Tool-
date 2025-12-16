@@ -114,6 +114,8 @@ $teachers = $stmt->fetchAll();
                 <option value="8" <?php echo $grade_filter === '8' ? 'selected' : ''; ?>>Grade 8</option>
                 <option value="9" <?php echo $grade_filter === '9' ? 'selected' : ''; ?>>Grade 9</option>
                 <option value="10" <?php echo $grade_filter === '10' ? 'selected' : ''; ?>>Grade 10</option>
+                <option value="10" <?php echo $grade_filter === '11' ? 'selected' : ''; ?>>Grade 11</option>
+                <option value="10" <?php echo $grade_filter === '12' ? 'selected' : ''; ?>>Grade 12</option>
             </select>
             <button type="submit" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700">Filter</button>
         </form>
@@ -225,6 +227,8 @@ $teachers = $stmt->fetchAll();
                         <option value="8">Grade 8</option>
                         <option value="9">Grade 9</option>
                         <option value="10">Grade 10</option>
+                        <option value="11">Grade 11</option>
+                        <option value="12">Grade 12</option>
                     </select>
                 </div>
                 

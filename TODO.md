@@ -1,0 +1,3 @@
+- [ ] Add password validation function
+- [ ] Integrate validation into reset step
+- [ ] Update error messages for validation failures

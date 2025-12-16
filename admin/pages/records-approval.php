@@ -10,14 +10,33 @@ $db = getDB();
 // Handle package actions
 if ($_POST['action'] ?? '' === 'return_to_adviser') {
     $package_id = $_POST['package_id'] ?? '';
-    $remarks = $_POST['remarks'] ?? '';
-    
+    $remarks = trim($_POST['remarks'] ?? '');
+
     if ($package_id && $remarks) {
-        // Return to adviser, not release
-        $stmt = $db->prepare("UPDATE quarter_packages SET status = 'Returned', admin_remarks = ?, updated_at = NOW() WHERE id = ?");
+        // Update status safely
+        $stmt = $db->prepare("
+            UPDATE quarter_packages 
+            SET status = 'Returned', admin_remarks = ?, updated_at = NOW() 
+            WHERE id = ?
+        ");
         $stmt->execute([$remarks, $package_id]);
-        
-        echo '<div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded shadow-lg z-50">Package returned to adviser successfully.</div>';
+
+        // Store toast message in session
+        $_SESSION['toast'] = [
+            'type' => 'success',
+            'message' => 'Package returned to adviser successfully.'
+        ];
+
+        // Redirect to prevent double submission
+        header("Location: ".$_SERVER['PHP_SELF']);
+        exit();
+    } else {
+        $_SESSION['toast'] = [
+            'type' => 'error',
+            'message' => 'Remarks are required to return the package.'
+        ];
+        header("Location: ".$_SERVER['PHP_SELF']);
+        exit();
     }
 }
 
@@ -108,12 +127,27 @@ $packages = $stmt->fetchAll();
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
 <body class="bg-gray-50">
+    <?php if (!empty($_SESSION['toast'])): ?>
+    <?php 
+        $toast = $_SESSION['toast'];
+        unset($_SESSION['toast']);
+        $bg = $toast['type'] === 'success' ? 'bg-green-500' : 'bg-red-500';
+    ?>
+    <div id="toast" class="fixed top-4 right-4 <?= $bg ?> text-white px-6 py-3 rounded shadow-lg z-50">
+        <?= htmlspecialchars($toast['message']) ?>
+    </div>
+
+    <script>
+        setTimeout(() => {
+            const toast = document.getElementById('toast');
+            if(toast) toast.remove();
+        }, 3000);
+    </script>
+<?php endif; ?>
+
     <div class="container mx-auto px-4 py-6">
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold text-gray-900">Records Approval</h1>
-            <a href="../../admin-dashboard.php" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
-            </a>
         </div>
 
         <div class="bg-white rounded-lg shadow">

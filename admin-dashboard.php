@@ -1,7 +1,7 @@
 <?php
 ob_start();
 session_start();
-require_once 'config/database.php';
+require_once 'config/database-local.php';
 require_once 'auth/security.php';
 
 // Security checks
@@ -190,14 +190,6 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                 </div>
             </div>
         </nav>
-        
-        <!-- Logout -->
-        <div class="absolute bottom-0 w-full p-4 border-t">
-            <a href="logout.php" class="flex items-center px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md">
-                <i class="fas fa-sign-out-alt w-5 mr-3"></i>
-                Logout
-            </a>
-        </div>
     </div>
 
     <!-- Main Content -->
@@ -287,7 +279,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     break;
                 default:
                     ?>
-            <!-- Stats Cards - Exact match to Next.js SectionCards -->
+            <!-- Stats Cards -->
             <div class="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
                 <div class="px-4 lg:px-6">
                     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
