@@ -1,6 +1,6 @@
 <?php
 require_once 'sms-config.php';
-require_once 'config/database-local.php';
+require_once 'config/db-infinity.php';
 
 // Download Twilio SDK from: https://github.com/twilio/twilio-php
 // Extract to: twilio-php folder in your project root

@@ -2,7 +2,24 @@
 session_start();
 require_once 'auth-check.php';
 require_once 'sms-functions.php';
-$pdo = getDB(); 
+$pdo = getDB();
+
+// Determine dashboard URL based on role
+$dashboard_url = 'login.php'; // default fallback
+if (isset($_SESSION['role'])) {
+    switch ($_SESSION['role']) {
+        case 'ADMIN':
+            $dashboard_url = 'admin-dashboard.php';
+            break;
+        case 'TEACHER':
+        case 'ADVISER':
+            $dashboard_url = 'teacher-dashboard.php';
+            break;
+        case 'STUDENT':
+            $dashboard_url = 'student-dashboard.php';
+            break;
+    }
+}
 
 // Handle SMS sending
 $message = '';
@@ -78,7 +95,7 @@ $stmt = null;
 
     <!-- Back to Dashboard -->
     <div class="mb-3">
-        <a href="<?= $_SESSION['role'] ?>-dashboard.php" class="btn btn-secondary">
+        <a href="<?= $dashboard_url ?>" class="btn btn-secondary">
             <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
         </a>
     </div>

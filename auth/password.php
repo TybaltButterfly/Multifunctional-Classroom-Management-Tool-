@@ -2,7 +2,7 @@
 session_start();
 
 // ===== Includes =====
-require_once '../config/database-local.php';
+require_once '../config/db-infinity.php';
 require_once '../auth/security.php';   // sanitizeInput, CSRF, etc.
 require_once '../auth/middleware.php'; // helper functions like isStudent/isTeacher
 require_once '../auth/gmail.php';      // Gmail sending functions
@@ -18,8 +18,13 @@ if (isset($_SESSION['error_message'])) {
 
 // Clear message on page reload (GET request)
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    $message = '';
-    unset($_SESSION['error_message']);
+    if(isset($_SESSION['error_message'])) {
+        $message = $_SESSION['error_message'];
+        unset($_SESSION['error_message']);
+    } elseif(isset($_SESSION['success_message'])) {
+        $message = $_SESSION['success_message'];
+        unset($_SESSION['success_message']);
+    }
 }
 
 // Generate CSRF token for the forms
@@ -97,7 +102,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['reset_token'] = $token;
                 $step = 'reset';
             } else {
-                $message = "Invalid LRN or account not active.";
+                $_SESSION['error_message'] = "LRN not found or account not active.";
+                $step = 'forgot'; // <-- stay on forgot page
             }
         }
 
@@ -167,17 +173,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($stmt->rowCount() > 0) {
                     unset($_SESSION['reset_user_id'], $_SESSION['reset_token']);
                     $_SESSION['success_message'] = 'Password reset successfully!';
-                    header('Location: ../login.php');
-                    exit();
+                    $message = $_SESSION['success_message']; // important for toast
+                    $step = 'done';
                 } else {
                     $_SESSION['error_message'] = 'Failed to update password. User not found or no changes made.';
-                    header('Location: ?step=reset');
-                    exit();
+                    $step = 'reset';
                 }
             } catch (PDOException $e) {
                 $_SESSION['error_message'] = 'An error occurred while resetting the password. Please try again.';
-                header('Location: ?step=reset');
-                exit();
+                $step = 'reset';
             }
         }
     }
@@ -217,11 +221,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <?php if(!empty($message)): ?>
-        <div class="p-3 mb-4 text-sm bg-yellow-100 text-yellow-700 rounded flex items-center">
-            <i class="bi bi-exclamation-circle mr-2"></i>
-            <?php echo $message; ?>
-        </div>
-    <?php endif; ?>
+    <div class="p-3 mb-4 text-sm <?php echo isset($_SESSION['success_message']) ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'; ?> rounded flex items-center">
+        <i class="bi <?php echo isset($_SESSION['success_message']) ? 'bi-check-circle-fill' : 'bi-exclamation-circle'; ?> mr-2"></i>
+        <?php echo $message; ?>
+    </div>
+    <?php unset($_SESSION['success_message']); endif; ?>
+
 
     <?php if($step === 'forgot'): ?>
         <form method="POST" action="?step=forgot" class="space-y-4">
@@ -325,6 +330,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <a href="../login.php" class="text-indigo-600 hover:underline mt-2 inline-block">Go to Login</a>
         </div>
     <?php endif; ?>
+
+    <div class="text-center mt-4">
+        <a href="../home.php" class="text-indigo-600 hover:underline">Back to Home</a>
+    </div>
 
 </div>
 

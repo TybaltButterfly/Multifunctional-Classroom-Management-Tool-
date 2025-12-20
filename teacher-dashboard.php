@@ -1,7 +1,7 @@
 <?php
 ob_start();
 session_start();
-require_once 'config/database-local.php';
+require_once 'config/db-infinity.php';
 require_once 'adviser-functions.php';
 require_once 'workflow-rules.php';
 require_once 'teacher-notifications.php';

@@ -20,7 +20,7 @@ if (isset($_SESSION['user_id'])) {
 // Handle login submission
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_once 'config/database-local.php';
+    require_once 'config/db-infinity.php';
 
     $email = trim($_POST['email']);
     $password = trim($_POST['password']);

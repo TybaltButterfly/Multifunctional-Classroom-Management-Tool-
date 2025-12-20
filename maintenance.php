@@ -4,7 +4,7 @@
  * Run this periodically to clean up temporary data and optimize performance
  */
 
-require_once 'config/database-local.php';
+require_once 'config/db-infinity.php';
 
 if (php_sapi_name() !== 'cli') {
     die('This script can only be run from command line');

@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once 'config/database-local.php';
+require_once 'config/db-infinity.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'STUDENT') {
     header('Location: login.php');
