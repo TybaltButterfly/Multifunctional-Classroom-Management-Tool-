@@ -1,6 +1,6 @@
-# Academia de San Martin - Student Management System
+# Academia de San Martin - Multifunctional Classroom Management Tool
 
-A comprehensive student management system built with PHP, featuring student dashboards, grade management, attendance tracking, and SMS notifications.
+A comprehensive classroom management system built with PHP, featuring student dashboards, grade management, attendance tracking, and SMS notifications.
 
 ## Project Structure
 
