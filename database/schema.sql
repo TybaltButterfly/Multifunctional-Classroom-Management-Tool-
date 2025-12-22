@@ -20,6 +20,9 @@ CREATE TABLE users (
     parent_name VARCHAR(255),
     parent_phone VARCHAR(255),
     parent_email VARCHAR(255),
+    terms_agreed BOOLEAN DEFAULT FALSE,
+    terms_version VARCHAR(10),
+    terms_agreed_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -204,6 +207,16 @@ CREATE TABLE user_preferences (
     email_notifications BOOLEAN DEFAULT TRUE,
     sms_reminders BOOLEAN DEFAULT FALSE,
     weekly_reports BOOLEAN DEFAULT TRUE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Terms agreements audit table
+CREATE TABLE terms_agreements (
+    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    user_id VARCHAR(36) NOT NULL,
+    version VARCHAR(10) NOT NULL,
+    agreed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    ip_address VARCHAR(45),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 

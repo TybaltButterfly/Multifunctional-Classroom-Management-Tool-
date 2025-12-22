@@ -4,7 +4,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'enroll') {
         $student_id = $_POST['student_id'];
         $section_id = $_POST['section_id'];
-        
+
         $stmt = $db->prepare("INSERT INTO class_enrollments (student_id, section_id, is_active) VALUES (?, ?, 1)");
         if ($stmt->execute([$student_id, $section_id])) {
             $success = "Student enrolled successfully!";
@@ -24,21 +24,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
 // Get sections with enrolled students
 $stmt = $db->query("
-    SELECT s.*, 
+    SELECT s.*,
            CONCAT(u.first_name, ' ', u.last_name) as adviser_name,
            COUNT(ce.student_id) as student_count
-    FROM sections s 
-    LEFT JOIN users u ON s.adviser_id = u.id 
+    FROM sections s
+    LEFT JOIN users u ON s.adviser_id = u.id
     LEFT JOIN class_enrollments ce ON s.id = ce.section_id AND ce.is_active = 1
-    GROUP BY s.id 
+    GROUP BY s.id
     ORDER BY s.grade_level, s.name
 ");
 $sections = $stmt->fetchAll();
 
 // Get students not enrolled in any section
 $stmt = $db->query("
-    SELECT u.* FROM users u 
-    WHERE u.role = 'STUDENT' 
+    SELECT u.* FROM users u
+    WHERE u.role = 'STUDENT'
     AND u.id NOT IN (SELECT student_id FROM class_enrollments WHERE is_active = 1)
     ORDER BY u.first_name, u.last_name
 ");
@@ -70,7 +70,7 @@ $unassigned_students = $stmt->fetchAll();
             <div class="bg-white p-3 rounded border">
                 <div class="text-sm font-medium"><?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?></div>
                 <div class="text-xs text-gray-500"><?php echo htmlspecialchars($student['email']); ?></div>
-                <button onclick="enrollStudent('<?php echo $student['id']; ?>', '<?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?>')" 
+                <button onclick="enrollStudent('<?php echo $student['id']; ?>', '<?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?>')"
                         class="mt-2 text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700">Enroll</button>
             </div>
             <?php endforeach; ?>
@@ -97,7 +97,7 @@ $unassigned_students = $stmt->fetchAll();
                 <div class="p-4">
                     <?php
                     $stmt = $db->prepare("
-                        SELECT ce.id as enrollment_id, u.* 
+                        SELECT ce.id as enrollment_id, u.*
                         FROM class_enrollments ce
                         JOIN users u ON ce.student_id = u.id
                         WHERE ce.section_id = ? AND ce.is_active = 1
@@ -106,7 +106,7 @@ $unassigned_students = $stmt->fetchAll();
                     $stmt->execute([$section['id']]);
                     $students = $stmt->fetchAll();
                     ?>
-                    
+
                     <?php if ($students): ?>
                         <div class="space-y-2">
                             <?php foreach ($students as $student): ?>
@@ -115,7 +115,7 @@ $unassigned_students = $stmt->fetchAll();
                                     <div class="text-sm font-medium"><?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?></div>
                                     <div class="text-xs text-gray-500"><?php echo htmlspecialchars($student['email']); ?></div>
                                 </div>
-                                <button onclick="unenrollStudent('<?php echo $student['enrollment_id']; ?>', '<?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?>')" 
+                                <button onclick="unenrollStudent('<?php echo $student['enrollment_id']; ?>', '<?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?>')"
                                         class="text-xs text-red-600 hover:text-red-800">Remove</button>
                             </div>
                             <?php endforeach; ?>
@@ -137,12 +137,12 @@ $unassigned_students = $stmt->fetchAll();
         <form method="POST">
             <input type="hidden" name="action" value="enroll">
             <input type="hidden" name="student_id" id="enrollStudentId">
-            
+
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Student</label>
                 <div id="enrollStudentName" class="px-3 py-2 bg-gray-100 rounded-md text-sm"></div>
             </div>
-            
+
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Section</label>
                 <select name="section_id" required class="w-full px-3 py-2 border border-gray-300 rounded-md">
@@ -154,12 +154,42 @@ $unassigned_students = $stmt->fetchAll();
                     <?php endforeach; ?>
                 </select>
             </div>
-            
+
             <div class="flex justify-end space-x-3">
                 <button type="button" onclick="closeEnrollModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md">Cancel</button>
                 <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md">Enroll</button>
             </div>
         </form>
+    </div>
+</div>
+<!-- Unenroll Confirmation Modal -->
+<div id="unenrollModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div class="mt-3 text-center">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Confirm Removal</h3>
+            <p class="text-sm text-gray-500 mb-4">
+                Are you sure you want to remove <span id="unenrollStudentName" class="font-medium"></span> from this section?
+            </p>
+            <form id="unenrollForm" method="POST">
+                <input type="hidden" name="action" value="unenroll">
+                <input type="hidden" name="enrollment_id" id="unenrollStudentId">
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Type <span class="font-bold text-red-600">REMOVE</span> to confirm
+                    </label>
+                    <input type="text" name="confirm_text" id="unenrollConfirmInput"
+                        data-confirm-keyword="REMOVE"
+                        class="w-full px-3 py-2 border border-red-300 rounded-md"
+                        placeholder="REMOVE">
+                </div>
+
+                <div class="flex justify-center space-x-3">
+                    <button type="button" onclick="closeUnenrollModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Remove</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -173,14 +203,16 @@ function enrollStudent(id, name) {
 function closeEnrollModal() {
     document.getElementById('enrollModal').classList.add('hidden');
 }
-
 function unenrollStudent(enrollmentId, name) {
-    if (confirm('Remove ' + name + ' from this section?')) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.innerHTML = '<input type="hidden" name="action" value="unenroll"><input type="hidden" name="enrollment_id" value="' + enrollmentId + '">';
-        document.body.appendChild(form);
-        form.submit();
-    }
+    document.getElementById('unenrollStudentId').value = enrollmentId;
+    document.getElementById('unenrollStudentName').textContent = name;
+    document.getElementById('unenrollConfirmInput').value = '';
+    document.getElementById('unenrollModal').classList.remove('hidden');
 }
+
+function closeUnenrollModal() {
+    document.getElementById('unenrollModal').classList.add('hidden');
+}
+
 </script>
+<script src="../../../assets/js/mobile-responsive-all.js"></script>

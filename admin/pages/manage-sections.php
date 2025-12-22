@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $grade_level = $_POST['grade_level'];
                 $adviser_id = $_POST['adviser_id'] ?: null;
                 $capacity = $_POST['capacity'] ?: 30;
-                
+
                 $stmt = $db->prepare("INSERT INTO sections (name, grade_level, adviser_id, capacity) VALUES (?, ?, ?, ?)");
                 if ($stmt->execute([$name, $grade_level, $adviser_id, $capacity])) {
                     $success = "Section created successfully!";
@@ -16,14 +16,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = "Failed to create section.";
                 }
                 break;
-                
+
             case 'update':
                 $id = $_POST['section_id'];
                 $name = $_POST['name'];
                 $grade_level = $_POST['grade_level'];
                 $adviser_id = $_POST['adviser_id'] ?: null;
                 $capacity = $_POST['capacity'];
-                
+
                 $stmt = $db->prepare("UPDATE sections SET name = ?, grade_level = ?, adviser_id = ?, capacity = ? WHERE id = ?");
                 if ($stmt->execute([$name, $grade_level, $adviser_id, $capacity, $id])) {
                     $success = "Section updated successfully!";
@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = "Failed to update section.";
                 }
                 break;
-                
+
             case 'delete':
                 $id = $_POST['section_id'];
                 $stmt = $db->prepare("DELETE FROM sections WHERE id = ?");
@@ -73,14 +73,14 @@ $total_sections = $stmt->fetch()['total'];
 $total_pages = ceil($total_sections / $limit);
 
 $stmt = $db->prepare("
-    SELECT s.*, 
+    SELECT s.*,
            CONCAT(u.first_name, ' ', u.last_name) as adviser_name,
            COUNT(ce.student_id) as student_count
-    FROM sections s 
-    LEFT JOIN users u ON s.adviser_id = u.id 
+    FROM sections s
+    LEFT JOIN users u ON s.adviser_id = u.id
     LEFT JOIN class_enrollments ce ON s.id = ce.section_id AND ce.is_active = 1
     $where_clause
-    GROUP BY s.id 
+    GROUP BY s.id
     ORDER BY s.grade_level, s.name
     LIMIT $limit OFFSET $offset
 ");
@@ -175,9 +175,9 @@ $teachers = $stmt->fetchAll();
                         <?php echo $section['capacity']; ?>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button onclick="editSection('<?php echo $section['id']; ?>', '<?php echo htmlspecialchars($section['name']); ?>', '<?php echo $section['grade_level']; ?>', '<?php echo $section['adviser_id']; ?>', '<?php echo $section['capacity']; ?>')" 
+                        <button onclick="editSection('<?php echo $section['id']; ?>', '<?php echo htmlspecialchars($section['name']); ?>', '<?php echo $section['grade_level']; ?>', '<?php echo $section['adviser_id']; ?>', '<?php echo $section['capacity']; ?>')"
                                 class="text-indigo-600 hover:text-indigo-900 mr-3">Edit</button>
-                        <button onclick="deleteSection('<?php echo $section['id']; ?>', '<?php echo htmlspecialchars($section['name']); ?>')" 
+                        <button onclick="deleteSection('<?php echo $section['id']; ?>', '<?php echo htmlspecialchars($section['name']); ?>')"
                                 class="text-red-600 hover:text-red-900">Delete</button>
                     </td>
                 </tr>
@@ -195,7 +195,7 @@ $teachers = $stmt->fetchAll();
             </div>
             <div class="flex space-x-2">
                 <?php for ($i = 1; $i <= $total_pages; $i++): ?>
-                    <a href="?page=manage-sections&p=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&grade=<?php echo urlencode($grade_filter); ?>" 
+                    <a href="?page=manage-sections&p=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&grade=<?php echo urlencode($grade_filter); ?>"
                        class="px-3 py-2 text-sm <?php echo $i == $page ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'; ?> rounded">
                         <?php echo $i; ?>
                     </a>
@@ -214,12 +214,12 @@ $teachers = $stmt->fetchAll();
             <form id="sectionForm" method="POST">
                 <input type="hidden" name="action" id="formAction" value="create">
                 <input type="hidden" name="section_id" id="sectionId">
-                
+
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Section Name</label>
                     <input type="text" name="name" id="sectionName" required class="w-full px-3 py-2 border border-gray-300 rounded-md">
                 </div>
-                
+
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Grade Level</label>
                     <select name="grade_level" id="sectionGrade" required class="w-full px-3 py-2 border border-gray-300 rounded-md">
@@ -231,7 +231,7 @@ $teachers = $stmt->fetchAll();
                         <option value="12">Grade 12</option>
                     </select>
                 </div>
-                
+
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Adviser (Optional)</label>
                     <select name="adviser_id" id="sectionAdviser" class="w-full px-3 py-2 border border-gray-300 rounded-md">
@@ -241,12 +241,20 @@ $teachers = $stmt->fetchAll();
                         <?php endforeach; ?>
                     </select>
                 </div>
-                
+
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Capacity</label>
                     <input type="number" name="capacity" id="sectionCapacity" value="30" min="1" max="50" required class="w-full px-3 py-2 border border-gray-300 rounded-md">
                 </div>
-                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Type <span class="font-bold text-red-600">CHANGE</span> to confirm
+                    </label>
+                    <input type="text" name="confirm_text" id="resetConfirmInput"
+                          data-confirm-keyword="CHANGE"
+                          class="w-full px-3 py-2 border border-red-300 rounded-md"
+                          placeholder="CHANGE">
+                </div>
                 <div class="flex justify-end space-x-3">
                     <button type="button" onclick="closeSectionModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">Cancel</button>
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Save</button>
@@ -265,6 +273,15 @@ $teachers = $stmt->fetchAll();
             <form id="deleteSectionForm" method="POST">
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="section_id" id="deleteSectionId">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Type <span class="font-bold text-red-600">DELETE</span> to confirm
+                    </label>
+                    <input type="text" name="confirm_text" id="deleteConfirmInput"
+                          data-confirm-keyword="DELETE"
+                          class="w-full px-3 py-2 border border-red-300 rounded-md"
+                          placeholder="DELETE">
+                </div>
                 <div class="flex justify-center space-x-3">
                     <button type="button" onclick="closeDeleteSectionModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">Cancel</button>
                     <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Delete</button>
@@ -308,3 +325,4 @@ function closeDeleteSectionModal() {
     document.getElementById('deleteSectionModal').classList.add('hidden');
 }
 </script>
+<script src="../../../assets/js/mobile-responsive-all.js"></script>

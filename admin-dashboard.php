@@ -1,6 +1,9 @@
 <?php
 ob_start();
 session_start();
+
+require_once 'auth/session-timeout.php';
+require_once 'auth/admin-guard.php';
 require_once 'config/db-infinity.php';
 require_once 'auth/security.php';
 
@@ -41,38 +44,38 @@ $currentPage = $_GET['page'] ?? 'dashboard';
         .animate-fade-in { animation: fadeIn 0.6s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         .nav-item.active { background-color: #f3f4f6; border-right: 4px solid #3b82f6; }
-        
-        /* Mobile responsive */
-        @media (max-width: 768px) {
-            .sidebar { 
-                width: 100%; 
-                position: fixed; 
-                transform: translateX(-100%); 
-                transition: transform 0.3s ease;
-                z-index: 1000;
-            }
-            .sidebar.open { transform: translateX(0); }
-            .main-content { margin-left: 0; }
-            .grid { grid-template-columns: 1fr !important; }
-            .overflow-x-auto { -webkit-overflow-scrolling: touch; }
-            table { min-width: 600px; }
-            .px-6 { padding-left: 1rem; padding-right: 1rem; }
-            .py-6 { padding-top: 1rem; padding-bottom: 1rem; }
-            .text-xl { font-size: 1.125rem; }
-            .space-x-4 > * { margin-left: 0 !important; margin-top: 0.5rem; }
-            .space-x-4 > *:first-child { margin-top: 0; }
-            .flex { flex-direction: column !important; }
-            .justify-between { justify-content: flex-start !important; }
-        }
-        
+
+
+
         /* Toast animations */
         #toast {
             animation: slideIn 0.3s ease-out;
         }
-        
+
         @keyframes slideIn {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
+        }
+        /* Shake animation */
+        @keyframes shake {
+          0% { transform: translateX(0); }
+          20% { transform: translateX(-4px); }
+          40% { transform: translateX(4px); }
+          60% { transform: translateX(-4px); }
+          80% { transform: translateX(4px); }
+          100% { transform: translateX(0); }
+        }
+
+        .shake {
+          animation: shake 0.3s;
+        }
+
+        .input-invalid {
+          border-color: #f87171 !important; /* red-400 */
+        }
+
+        .input-valid {
+          border-color: #34d399 !important; /* green-400 */
         }
     </style>
     <script>
@@ -80,17 +83,17 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             const dropdown = document.getElementById('userDropdown');
             dropdown.classList.toggle('hidden');
         }
-        
+
         document.addEventListener('DOMContentLoaded', function() {
             // Mobile menu toggle
             const mobileBtn = document.getElementById('mobileMenuBtn');
             const sidebar = document.querySelector('.sidebar');
-            
+
             if (mobileBtn && sidebar) {
                 mobileBtn.addEventListener('click', function() {
                     sidebar.classList.toggle('open');
                 });
-                
+
                 // Close sidebar when clicking outside
                 document.addEventListener('click', function(e) {
                     if (!sidebar.contains(e.target) && !mobileBtn.contains(e.target)) {
@@ -98,12 +101,12 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     }
                 });
             }
-            
+
             // User dropdown
             document.addEventListener('click', function(event) {
                 const dropdown = document.getElementById('userDropdown');
                 const button = event.target.closest('button[onclick="toggleDropdown()"]');
-                
+
                 if (!button && !dropdown.contains(event.target)) {
                     dropdown.classList.add('hidden');
                 }
@@ -119,7 +122,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             <img src="assets/images/logo1.jpg" alt="Academia de San Martin logo" class="w-8 h-8 rounded">
             <span class="ml-3 text-lg font-semibold">MCMT Dashboard</span>
         </div>
-        
+
         <!-- Navigation -->
         <nav class="mt-4">
             <!-- Management Section -->
@@ -198,13 +201,13 @@ $currentPage = $_GET['page'] ?? 'dashboard';
         <button id="mobileMenuBtn" class="md:hidden fixed top-4 left-4 z-50 bg-blue-600 text-white p-2 rounded">
             <i class="fas fa-bars"></i>
         </button>
-        
+
         <!-- Header -->
         <header class="bg-white shadow-sm border-b h-16">
             <div class="flex items-center justify-between px-6 md:px-6 px-16 h-full">
                 <div>
                     <h1 class="text-xl font-semibold text-gray-900">
-                        <?php 
+                        <?php
                         switch($currentPage) {
                             case 'manage-users-reusable': echo 'Manage Users'; break;
                             case 'manage-sections': echo 'Manage Sections'; break;
@@ -239,6 +242,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 <div class="text-xs text-blue-600 font-medium mt-1"><?php echo $_SESSION['role']; ?></div>
                             </div>
                             <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Account Settings</a>
+                            <a href="terms-privacy.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Terms & Privacy</a>
                             <a href="logout.php" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Logout</a>
                         </div>
                     </div>
@@ -295,7 +299,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div class="rounded-lg border bg-white text-gray-900 shadow-sm">
                             <div class="flex flex-col space-y-1.5 p-6">
                                 <div class="flex items-center justify-between space-y-0 pb-2">
@@ -308,7 +312,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div class="rounded-lg border bg-white text-gray-900 shadow-sm">
                             <div class="flex flex-col space-y-1.5 p-6">
                                 <div class="flex items-center justify-between space-y-0 pb-2">
@@ -321,7 +325,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div class="rounded-lg border bg-white text-gray-900 shadow-sm">
                             <div class="flex flex-col space-y-1.5 p-6">
                                 <div class="flex items-center justify-between space-y-0 pb-2">
@@ -362,16 +366,16 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                     </thead>
                                     <tbody class="[&_tr:last-child]:border-0">
                                         <?php
-                                        $stmt = $db->query("SELECT s.*, 
+                                        $stmt = $db->query("SELECT s.*,
                                                           CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
                                                           COUNT(DISTINCT sec.id) as section_count,
                                                           COUNT(DISTINCT ce.student_id) as student_count
-                                                          FROM subjects s 
-                                                          LEFT JOIN teacher_loads tl ON s.id = tl.subject_id 
-                                                          LEFT JOIN users u ON tl.teacher_id = u.id 
+                                                          FROM subjects s
+                                                          LEFT JOIN teacher_loads tl ON s.id = tl.subject_id
+                                                          LEFT JOIN users u ON tl.teacher_id = u.id
                                                           LEFT JOIN sections sec ON tl.section_id = sec.id
                                                           LEFT JOIN class_enrollments ce ON sec.id = ce.section_id AND ce.is_active = 1
-                                                          GROUP BY s.id 
+                                                          GROUP BY s.id
                                                           ORDER BY s.name");
                                         while ($subject = $stmt->fetch()) {
                                             echo "<tr class='border-b transition-colors hover:bg-gray-50/50'>";
@@ -411,13 +415,13 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                     </thead>
                                     <tbody class="[&_tr:last-child]:border-0">
                                         <?php
-                                        $stmt = $db->query("SELECT s.*, 
+                                        $stmt = $db->query("SELECT s.*,
                                                           CONCAT(u.first_name, ' ', u.last_name) as adviser_name,
                                                           COUNT(ce.student_id) as student_count
-                                                          FROM sections s 
-                                                          LEFT JOIN users u ON s.adviser_id = u.id 
+                                                          FROM sections s
+                                                          LEFT JOIN users u ON s.adviser_id = u.id
                                                           LEFT JOIN class_enrollments ce ON s.id = ce.section_id AND ce.is_active = 1
-                                                          GROUP BY s.id 
+                                                          GROUP BY s.id
                                                           ORDER BY s.name");
                                         while ($section = $stmt->fetch()) {
                                             echo "<tr class='border-b transition-colors hover:bg-gray-50/50'>";
@@ -441,9 +445,52 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             ?>
         </main>
     </div>
-    
+
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="assets/css/mobile-responsive.css" rel="stylesheet">
-    <script src="assets/js/mobile-responsive.js"></script>
+    <script src="assets/js/mobile-responsive-all.js"></script>
 </body>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Select all inputs with confirmation keywords
+    const confirmInputs = document.querySelectorAll('input[data-confirm-keyword]');
+
+    confirmInputs.forEach(input => {
+        const keyword = input.dataset.confirmKeyword;
+        const form = input.closest('form');
+
+        if (!form) return;
+
+        form.addEventListener('submit', e => {
+            if (input.value !== keyword) {
+                e.preventDefault(); // stop submission
+
+                // Remove shake to allow retrigger
+                input.classList.remove('shake');
+                void input.offsetWidth; // force reflow
+                input.classList.add('shake', 'input-invalid');
+
+                // Optional: clear after a few seconds
+                setTimeout(() => {
+                    input.classList.remove('shake');
+                }, 500);
+            } else {
+                // If correct, ensure border is normal
+                input.classList.remove('input-invalid');
+            }
+        });
+
+        // Optional: live typing green border if correct
+        input.addEventListener('input', () => {
+            if (input.value === keyword) {
+                input.classList.remove('input-invalid', 'shake');
+                input.classList.add('input-valid');
+            } else {
+                input.classList.remove('input-valid');
+            }
+        });
+    });
+});
+
+
+</script>
 </html>

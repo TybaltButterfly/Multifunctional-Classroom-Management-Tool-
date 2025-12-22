@@ -1,5 +1,6 @@
 <?php
 session_start();
+
 require_once '../../config/db-infinity.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'ADMIN') {
@@ -64,7 +65,7 @@ $grades = $stmt->fetchAll();
                 <h1 class="text-2xl font-bold">Package Details</h1>
                 <button onclick="window.close()" class="bg-gray-500 text-white px-4 py-2 rounded">Close</button>
             </div>
-            
+
             <div class="grid grid-cols-2 gap-4 mb-6">
                 <div><strong>Teacher:</strong> <?= htmlspecialchars($package['teacher_name']) ?></div>
                 <div><strong>Subject:</strong> <?= htmlspecialchars($package['subject_name']) ?></div>
@@ -73,7 +74,7 @@ $grades = $stmt->fetchAll();
                 <div><strong>Status:</strong> <?= $package['status'] ?></div>
                 <div><strong>Completeness:</strong> <?= $package['students_with_grades'] ?>/<?= $package['total_students'] ?></div>
             </div>
-            
+
             <?php if ($grades): ?>
             <h3 class="text-lg font-medium mb-3">Grades</h3>
             <div class="overflow-x-auto">
@@ -99,5 +100,6 @@ $grades = $stmt->fetchAll();
             <?php endif; ?>
         </div>
     </div>
+<script src="../../../assets/js/mobile-responsive-all.js"></script>
 </body>
 </html>

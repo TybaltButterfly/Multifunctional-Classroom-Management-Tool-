@@ -1,12 +1,22 @@
 <?php
-// config/db-infinity.php
-// Remote database connection for InfinityFree
+// config/db.php
 
 function getDB() {
-    $host = 'sql300.infinityfree.com';   // InfinityFree MySQL host
-    $dbname = 'if0_40696146_academia';   // Remote database name
-    $username = 'if0_40696146';          // Remote username
-    $password = 'Dymmyd11';              // Remote password
+    $isLocalhost = in_array($_SERVER['SERVER_NAME'], ['localhost', '127.0.0.1']);
+
+    if ($isLocalhost) {
+        // Localhost database
+        $host = '127.0.0.1';
+        $dbname = 'academia_san_martin';
+        $username = 'root';
+        $password = '';
+    } else {
+        // Remote InfinityFree database
+        $host = 'sql300.infinityfree.com';
+        $dbname = 'if0_40696146_academia';
+        $username = 'if0_40696146';
+        $password = 'Dymmyd11';
+    }
 
     try {
         $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8", $username, $password);
@@ -16,4 +26,3 @@ function getDB() {
         die("Database connection failed: " . $e->getMessage());
     }
 }
-?>

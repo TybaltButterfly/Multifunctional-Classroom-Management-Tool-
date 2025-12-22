@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'create':
                 $subject_code = $_POST['subject_code'];
                 $name = $_POST['name'];
-                
+
                 // Check if subject code already exists
                 $stmt = $db->prepare("SELECT id FROM subjects WHERE subject_code = ?");
                 $stmt->execute([$subject_code]);
@@ -21,12 +21,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 break;
-                
+
             case 'update':
                 $id = $_POST['subject_id'];
                 $subject_code = $_POST['subject_code'];
                 $name = $_POST['name'];
-                
+
                 // Check if subject code already exists (excluding current subject)
                 $stmt = $db->prepare("SELECT id FROM subjects WHERE subject_code = ? AND id != ?");
                 $stmt->execute([$subject_code, $id]);
@@ -41,15 +41,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 break;
-                
+
             case 'delete':
                 $id = $_POST['subject_id'];
-                
+
                 // Check if subject has dependencies (teacher loads)
                 $stmt = $db->prepare("SELECT COUNT(*) as count FROM teacher_loads WHERE subject_id = ?");
                 $stmt->execute([$id]);
                 $dependencies = $stmt->fetch()['count'];
-                
+
                 if ($dependencies > 0) {
                     $error = "Cannot delete subject. It has {$dependencies} teacher load(s) assigned.";
                 } else {
@@ -88,15 +88,15 @@ $total_subjects = $stmt->fetch()['total'];
 $total_pages = ceil($total_subjects / $limit);
 
 $stmt = $db->prepare("
-    SELECT s.*, 
+    SELECT s.*,
            COUNT(DISTINCT tl.teacher_id) as teacher_count,
            COUNT(DISTINCT tl.section_id) as section_count,
            COUNT(DISTINCT ce.student_id) as student_count
-    FROM subjects s 
-    LEFT JOIN teacher_loads tl ON s.id = tl.subject_id 
+    FROM subjects s
+    LEFT JOIN teacher_loads tl ON s.id = tl.subject_id
     LEFT JOIN class_enrollments ce ON tl.section_id = ce.section_id AND ce.is_active = 1
     $where_clause
-    GROUP BY s.id 
+    GROUP BY s.id
     ORDER BY s.subject_code
     LIMIT $limit OFFSET $offset
 ");
@@ -178,9 +178,9 @@ $subjects = $stmt->fetchAll();
                         <?php echo $subject['student_count']; ?>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button onclick="editSubject('<?php echo $subject['id']; ?>', '<?php echo htmlspecialchars($subject['subject_code']); ?>', '<?php echo htmlspecialchars($subject['name']); ?>')" 
+                        <button onclick="editSubject('<?php echo $subject['id']; ?>', '<?php echo htmlspecialchars($subject['subject_code']); ?>', '<?php echo htmlspecialchars($subject['name']); ?>')"
                                 class="text-indigo-600 hover:text-indigo-900 mr-3">Edit</button>
-                        <button onclick="deleteSubject('<?php echo $subject['id']; ?>', '<?php echo htmlspecialchars($subject['name']); ?>', <?php echo $subject['teacher_count']; ?>)" 
+                        <button onclick="deleteSubject('<?php echo $subject['id']; ?>', '<?php echo htmlspecialchars($subject['name']); ?>', <?php echo $subject['teacher_count']; ?>)"
                                 class="text-red-600 hover:text-red-900">Delete</button>
                     </td>
                 </tr>
@@ -198,7 +198,7 @@ $subjects = $stmt->fetchAll();
             </div>
             <div class="flex space-x-2">
                 <?php for ($i = 1; $i <= $total_pages; $i++): ?>
-                    <a href="?page=manage-subjects&p=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>" 
+                    <a href="?page=manage-subjects&p=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>"
                        class="px-3 py-2 text-sm <?php echo $i == $page ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'; ?> rounded">
                         <?php echo $i; ?>
                     </a>
@@ -217,17 +217,25 @@ $subjects = $stmt->fetchAll();
             <form id="subjectForm" method="POST">
                 <input type="hidden" name="action" id="formAction" value="create">
                 <input type="hidden" name="subject_id" id="subjectId">
-                
+
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Subject Code</label>
                     <input type="text" name="subject_code" id="subjectCode" required class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="e.g., MATH07">
                 </div>
-                
+
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Subject Name</label>
                     <input type="text" name="name" id="subjectName" required class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="e.g., Mathematics">
                 </div>
-                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Type <span class="font-bold text-red-600">CHANGE</span> to confirm
+                    </label>
+                    <input type="text" name="confirm_text" id="resetConfirmInput"
+                          data-confirm-keyword="CHANGE"
+                          class="w-full px-3 py-2 border border-red-300 rounded-md"
+                          placeholder="CHANGE">
+                </div>
                 <div class="flex justify-end space-x-3">
                     <button type="button" onclick="closeSubjectModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">Cancel</button>
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Save</button>
@@ -247,6 +255,15 @@ $subjects = $stmt->fetchAll();
             <form id="deleteSubjectForm" method="POST">
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="subject_id" id="deleteSubjectId">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Type <span class="font-bold text-red-600">DELETE</span> to confirm
+                    </label>
+                    <input type="text" name="confirm_text" id="deleteConfirmInput"
+                          data-confirm-keyword="DELETE"
+                          class="w-full px-3 py-2 border border-red-300 rounded-md"
+                          placeholder="DELETE">
+                </div>
                 <div class="flex justify-center space-x-3">
                     <button type="button" onclick="closeDeleteSubjectModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">Cancel</button>
                     <button type="submit" id="deleteSubjectBtn" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Delete</button>
@@ -276,10 +293,10 @@ function editSubject(id, code, name) {
 function deleteSubject(id, name, teacherCount) {
     document.getElementById('deleteSubjectId').value = id;
     document.getElementById('deleteSubjectName').textContent = name;
-    
+
     const warning = document.getElementById('deleteWarning');
     const deleteBtn = document.getElementById('deleteSubjectBtn');
-    
+
     if (teacherCount > 0) {
         warning.classList.remove('hidden');
         deleteBtn.disabled = true;
@@ -289,7 +306,7 @@ function deleteSubject(id, name, teacherCount) {
         deleteBtn.disabled = false;
         deleteBtn.classList.remove('opacity-50', 'cursor-not-allowed');
     }
-    
+
     document.getElementById('deleteSubjectModal').classList.remove('hidden');
 }
 
@@ -301,3 +318,4 @@ function closeDeleteSubjectModal() {
     document.getElementById('deleteSubjectModal').classList.add('hidden');
 }
 </script>
+<script src="../../../assets/js/mobile-responsive-all.js"></script>

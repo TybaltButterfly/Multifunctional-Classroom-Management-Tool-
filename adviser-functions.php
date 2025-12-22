@@ -197,7 +197,7 @@ function renderAdviserClassList($db, $user_id) {
             echo '<td class="px-4 py-2 text-center">';
             echo '<div class="flex justify-center space-x-1">';
 
-            echo '<button onclick="viewProfile(\''.$student['id'].'\', \''.htmlspecialchars($student['first_name'].' '.$student['last_name']).'\', \''.htmlspecialchars($student['email'] ?? '').'\', \''.htmlspecialchars($student['parent_name'] ?? '').'\', \''.htmlspecialchars($student['parent_phone'] ?? '').'\')" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700">Profile</button>';
+            echo '<button onclick="viewProfile(\''.$student['id'].'\', \''.htmlspecialchars($student['first_name'].' '.$student['last_name']).'\', \''.htmlspecialchars($student['email'] ?? '').'\', \''.htmlspecialchars($student['parent_name'] ?? '').'\', \''.htmlspecialchars($student['parent_phone'] ?? '').'\', \''.htmlspecialchars($student['section_name']).'\', \''.$student['grade_level'].'\', \''.htmlspecialchars($student['enrollment_status']).'\', \''.date('M d, Y', strtotime($student['enrolled_at'])).'\')" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700">Profile</button>';
             echo '<button onclick="sendSMSToParent(\'' . $student['id'] . '\', \'' . htmlspecialchars($student['first_name'] . ' ' . $student['last_name']) . '\')" class="bg-purple-600 text-white px-2 py-1 rounded text-xs hover:bg-purple-700">SMS Parent</button>';
             echo '</div></td></tr>';
         }
@@ -488,11 +488,15 @@ function renderAdviserScripts() {
 
     echo 'let currentParentContact = "";';
     echo 'let currentStudentId = "";';
-    echo 'function viewProfile(id, name, email, parent, parentContact) {';
+    echo 'function viewProfile(id, name, email, parent, parentContact, section, grade, status, enrolled) {';
     echo '  document.getElementById("profileName").textContent = name;';
     echo '  document.getElementById("profileEmail").textContent = email || "N/A";';
     echo '  document.getElementById("profileParent").textContent = parent || "N/A";';
     echo '  document.getElementById("profileParentContact").textContent = parentContact || "N/A";';
+    echo '  document.getElementById("profileSection").textContent = section;';
+    echo '  document.getElementById("profileGrade").textContent = "Grade " + grade;';
+    echo '  document.getElementById("profileStatus").textContent = status;';
+    echo '  document.getElementById("profileEnrolled").textContent = enrolled;';
     echo '  currentParentContact = parentContact;';
     echo '  currentStudentId = id;';
     echo '  document.getElementById("profileModal").classList.remove("hidden");';

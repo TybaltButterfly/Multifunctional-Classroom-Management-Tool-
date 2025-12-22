@@ -180,7 +180,7 @@ function getAllQuarterPackages($teacher_id, $db) {
                 FOREIGN KEY (section_id) REFERENCES sections(id)
             )
         ");
-        
+
         $stmt = $db->prepare("
             SELECT qp.*,
                    subj.name as subject_name,
@@ -195,6 +195,119 @@ function getAllQuarterPackages($teacher_id, $db) {
         return $stmt->fetchAll();
     } catch (Exception $e) {
         return [];
+    }
+}
+
+function getUnreadNotificationCount($teacher_id, $db) {
+    try {
+        // Count unread teacher notifications
+        $stmt = $db->prepare("
+            SELECT COUNT(*) as count
+            FROM teacher_notifications
+            WHERE teacher_id = ? AND is_addressed = FALSE
+        ");
+        $stmt->execute([$teacher_id]);
+        $teacher_notifications = $stmt->fetch()['count'];
+
+        // Count unread record status notifications (assuming they don't have a read flag, so all are unread)
+        $stmt = $db->prepare("
+            SELECT COUNT(*) as count
+            FROM record_status_notifications
+            WHERE teacher_id = ?
+        ");
+        $stmt->execute([$teacher_id]);
+        $record_notifications = $stmt->fetch()['count'];
+
+        return $teacher_notifications + $record_notifications;
+    } catch (Exception $e) {
+        return 0;
+    }
+}
+
+function getRecentNotifications($teacher_id, $limit = 10, $db) {
+    try {
+        // Get recent teacher notifications
+        $stmt = $db->prepare("
+            SELECT
+                tn.id,
+                'feedback' as type,
+                tn.type as concern_type,
+                tn.message as message,
+                tn.created_at,
+                CONCAT(u.first_name, ' ', u.last_name) as student_name,
+                subj.name as subject_name,
+                tn.is_addressed as is_read,
+                tn.feedback_id
+            FROM teacher_notifications tn
+            JOIN users u ON tn.student_id = u.id
+            LEFT JOIN subjects subj ON tn.subject_id = subj.id
+            WHERE tn.teacher_id = ?
+            ORDER BY tn.created_at DESC
+            LIMIT ?
+        ");
+        $stmt->execute([$teacher_id, $limit]);
+        $teacher_notifications = $stmt->fetchAll();
+
+        // Get recent record status notifications
+        $stmt = $db->prepare("
+            SELECT
+                rsn.id,
+                'status' as type,
+                rsn.status as concern_type,
+                rsn.message as message,
+                rsn.created_at,
+                '' as student_name,
+                CONCAT(subj.name, ' - ', sec.name) as subject_name,
+                TRUE as is_read,
+                rsn.quarter_package_id as feedback_id
+            FROM record_status_notifications rsn
+            JOIN quarter_packages qp ON rsn.quarter_package_id = qp.id
+            JOIN subjects subj ON qp.subject_id = subj.id
+            JOIN sections sec ON qp.section_id = sec.id
+            WHERE rsn.teacher_id = ?
+            ORDER BY rsn.created_at DESC
+            LIMIT ?
+        ");
+        $stmt->execute([$teacher_id, $limit]);
+        $record_notifications = $stmt->fetchAll();
+
+        // Combine and sort by created_at
+        $all_notifications = array_merge($teacher_notifications, $record_notifications);
+        usort($all_notifications, function($a, $b) {
+            return strtotime($b['created_at']) - strtotime($a['created_at']);
+        });
+
+        return array_slice($all_notifications, 0, $limit);
+    } catch (Exception $e) {
+        return [];
+    }
+}
+
+function markNotificationAsRead($notification_id, $teacher_id, $db) {
+    try {
+        // Try to mark as read in teacher_notifications first
+        $stmt = $db->prepare("
+            UPDATE teacher_notifications
+            SET is_addressed = TRUE, addressed_at = NOW()
+            WHERE id = ? AND teacher_id = ?
+        ");
+        $stmt->execute([$notification_id, $teacher_id]);
+
+        if ($stmt->rowCount() > 0) {
+            return true;
+        }
+
+        // If not found in teacher_notifications, try record_status_notifications
+        // For record status notifications, we'll just delete them since they're one-time
+        $stmt = $db->prepare("
+            DELETE FROM record_status_notifications
+            WHERE id = ? AND teacher_id = ?
+        ");
+        $stmt->execute([$notification_id, $teacher_id]);
+
+        return $stmt->rowCount() > 0;
+    } catch (Exception $e) {
+        return false;
     }
 }
 ?>

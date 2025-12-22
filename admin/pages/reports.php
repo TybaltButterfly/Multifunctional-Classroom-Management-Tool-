@@ -1,11 +1,12 @@
 <?php
+
 // Handle CSV export
 if ($_GET['export'] ?? '' === 'csv') {
     $report_type = $_GET['type'] ?? 'enrollment';
-    
+
     if ($report_type === 'enrollment') {
         $stmt = $db->query("
-            SELECT 
+            SELECT
                 s.name as section_name,
                 s.grade_level,
                 COUNT(ce.student_id) as enrolled_students,
@@ -18,12 +19,12 @@ if ($_GET['export'] ?? '' === 'csv') {
             ORDER BY s.grade_level, s.name
         ");
         $data = $stmt->fetchAll();
-        
+
         header('Content-Type: text/csv');
         header('Content-Disposition: attachment; filename="enrollment_report.csv"');
         $output = fopen('php://output', 'w');
         fputcsv($output, ['Section', 'Grade Level', 'Enrolled Students', 'Capacity', 'Utilization %', 'Adviser']);
-        
+
         foreach ($data as $row) {
             $utilization = $row['capacity'] > 0 ? ($row['enrolled_students'] / $row['capacity']) * 100 : 0;
             fputcsv($output, [
@@ -39,7 +40,7 @@ if ($_GET['export'] ?? '' === 'csv') {
         exit;
     } elseif ($report_type === 'teachers') {
         $stmt = $db->query("
-            SELECT 
+            SELECT
                 CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
                 u.email,
                 COUNT(tl.id) as total_loads,
@@ -52,12 +53,12 @@ if ($_GET['export'] ?? '' === 'csv') {
             ORDER BY u.first_name
         ");
         $data = $stmt->fetchAll();
-        
+
         header('Content-Type: text/csv');
         header('Content-Disposition: attachment; filename="teacher_workload_report.csv"');
         $output = fopen('php://output', 'w');
         fputcsv($output, ['Teacher Name', 'Email', 'Total Loads', 'Subjects']);
-        
+
         foreach ($data as $row) {
             fputcsv($output, [
                 $row['teacher_name'],
@@ -76,7 +77,7 @@ $report_type = $_GET['type'] ?? 'overview';
 
 // Get enrollment summary
 $stmt = $db->query("
-    SELECT 
+    SELECT
         s.name as section_name,
         s.grade_level,
         COUNT(ce.student_id) as enrolled_students,
@@ -92,7 +93,7 @@ $enrollment_report = $stmt->fetchAll();
 
 // Get teacher workload
 $stmt = $db->query("
-    SELECT 
+    SELECT
         CONCAT(u.first_name, ' ', u.last_name) as teacher_name,
         COUNT(tl.id) as total_loads,
         GROUP_CONCAT(DISTINCT subj.subject_code ORDER BY subj.subject_code) as subjects
@@ -107,7 +108,7 @@ $teacher_workload = $stmt->fetchAll();
 
 // Get subject coverage
 $stmt = $db->query("
-    SELECT 
+    SELECT
         subj.name as subject_name,
         subj.subject_code,
         COUNT(DISTINCT tl.teacher_id) as teachers_assigned,
@@ -120,6 +121,7 @@ $stmt = $db->query("
 $subject_coverage = $stmt->fetchAll();
 ?>
 
+<script src="../../../assets/js/mobile-responsive-all.js"></script>
 <div class="bg-white rounded-lg shadow-sm">
     <div class="px-6 py-4 border-b border-gray-200">
         <div class="flex items-center justify-between">
@@ -160,7 +162,7 @@ $subject_coverage = $stmt->fetchAll();
                             <td class="px-4 py-2 text-sm"><?php echo $section['enrolled_students']; ?></td>
                             <td class="px-4 py-2 text-sm"><?php echo $section['capacity']; ?></td>
                             <td class="px-4 py-2 text-sm">
-                                <?php 
+                                <?php
                                 $utilization = $section['capacity'] > 0 ? ($section['enrolled_students'] / $section['capacity']) * 100 : 0;
                                 $color = $utilization > 90 ? 'text-red-600' : ($utilization > 75 ? 'text-yellow-600' : 'text-green-600');
                                 ?>
@@ -210,7 +212,7 @@ $subject_coverage = $stmt->fetchAll();
                         <?php endforeach; ?>
                     </div>
                 </div>
-                
+
                 <div class="bg-green-50 p-4 rounded-lg">
                     <h4 class="font-medium text-green-900 mb-2">Quick Stats</h4>
                     <div class="space-y-2 text-sm">
@@ -228,11 +230,11 @@ $subject_coverage = $stmt->fetchAll();
                         </div>
                     </div>
                 </div>
-                
+
                 <div class="bg-yellow-50 p-4 rounded-lg">
                     <h4 class="font-medium text-yellow-900 mb-2">Enrollment Summary</h4>
                     <div class="space-y-2 text-sm">
-                        <?php 
+                        <?php
                         $total_enrolled = array_sum(array_column($enrollment_report, 'enrolled_students'));
                         $total_capacity = array_sum(array_column($enrollment_report, 'capacity'));
                         ?>

@@ -40,6 +40,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['last_name'] = $user['last_name'];
             $_SESSION['lrn'] = $user['lrn'] ?? '';
 
+            // Check if user has agreed to terms
+            if (!isset($user['terms_agreed']) || !$user['terms_agreed']) {
+                // Redirect to terms agreement page
+                header('Location: terms-privacy.php');
+                exit();
+            }
+
             // Redirect based on role
             switch ($user['role']) {
                 case 'ADMIN':
@@ -60,6 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -86,6 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .login-container {
             min-height: 100vh;
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.8) 0%, rgba(30, 64, 175, 0.5) 100%);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -111,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- Back to Home -->
     <div class="fixed top-4 left-4 z-50">
-        <a href="home.php" class="flex items-center text-gray-700 hover:text-gray-900 transition">
+        <a href="home.php" class="flex items-center text-white hover:text-gray-900 transition">
             <i class="bi bi-arrow-left mr-2"></i>
             Back to Home
         </a>
@@ -232,6 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 
+    <script src="assets/js/mobile-responsive-all.js"></script>
     <script>
         function togglePassword() {
             const password = document.getElementById("password");

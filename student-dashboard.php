@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once 'auth/session-timeout.php';
 require_once 'config/db-infinity.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'STUDENT') {
@@ -23,6 +24,30 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             const dropdown = document.getElementById('userDropdown');
             dropdown.classList.toggle('hidden');
         }
+
+        // Load notification count
+        async function loadNotificationCount() {
+            try {
+                const response = await fetch('notification-api.php?action=unread_count');
+                const data = await response.json();
+                const countElement = document.getElementById('notificationCount');
+
+                if (data.count > 0) {
+                    countElement.textContent = data.count > 99 ? '99+' : data.count;
+                    countElement.classList.remove('hidden');
+                } else {
+                    countElement.classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('Error loading notification count:', error);
+            }
+        }
+
+        // Load notification count on page load and every 30 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            loadNotificationCount();
+            setInterval(loadNotificationCount, 30000);
+        });
     </script>
 </head>
 <body class="bg-gray-50">
@@ -33,7 +58,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             <img src="assets/images/logo1.jpg" alt="Academia de San Martin logo" class="w-8 h-8 rounded">
             <span class="ml-3 text-lg font-semibold">MCMT Dashboard</span>
         </div>
-        
+
         <!-- Navigation -->
         <nav class="mt-4">
             <!-- Student Dashboard Section -->
@@ -60,14 +85,6 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                 </div>
             </div>
         </nav>
-        
-        <!-- Logout -->
-        <div class="absolute bottom-0 w-full p-4 border-t">
-            <a href="logout.php" class="flex items-center px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md">
-                <i class="fas fa-sign-out-alt w-5 mr-3"></i>
-                Logout
-            </a>
-        </div>
     </div>
 
     <!-- Main Content -->
@@ -76,13 +93,13 @@ $currentPage = $_GET['page'] ?? 'dashboard';
         <button id="mobileMenuBtn" class="md:hidden fixed top-4 left-4 z-50 bg-blue-600 text-white p-2 rounded">
             <i class="fas fa-bars"></i>
         </button>
-        
+
         <!-- Header -->
         <header class="bg-white shadow-sm border-b h-16">
             <div class="flex items-center justify-between px-6 h-full">
                 <div>
                     <h1 class="text-xl font-semibold text-gray-900">
-                        <?php 
+                        <?php
                         switch($currentPage) {
                             case 'view-records': echo 'View Records'; break;
                             case 'notifications': echo 'Notifications'; break;
@@ -93,8 +110,9 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     </h1>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <button class="p-2 text-gray-400 hover:text-gray-600">
+                    <button onclick="window.location.href='?page=notifications'" class="relative p-2 text-gray-400 hover:text-gray-600">
                         <i class="fas fa-bell text-lg"></i>
+                        <span id="notificationCount" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center"></span>
                     </button>
                     <div class="relative">
                         <button onclick="toggleDropdown()" class="flex items-center space-x-2 text-sm bg-white border border-gray-300 rounded-md px-3 py-2 hover:bg-gray-50">
@@ -111,6 +129,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 <div class="text-xs text-blue-600 font-medium mt-1"><?php echo $_SESSION['role']; ?></div>
                             </div>
                             <a href="?page=settings" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Account Settings</a>
+                            <a href="terms-privacy.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Terms & Privacy</a>
                             <a href="logout.php" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Logout</a>
                         </div>
                     </div>
@@ -135,52 +154,72 @@ $currentPage = $_GET['page'] ?? 'dashboard';
 
             switch($currentPage) {
                 case 'settings':
-                    // Handle LRN update
-                    if ($_POST['action'] ?? '' === 'update_lrn') {
-                        $lrn = trim($_POST['lrn'] ?? '');
 
-                        // Basic validation for LRN (assuming 12-digit format)
+                    // Get current user data including parent info
+                    $stmt = $db->prepare("SELECT parent_name, parent_phone, parent_email FROM users WHERE id = ?");
+                    $stmt->execute([$_SESSION['user_id']]);
+                    $user_data = $stmt->fetch() ?: ['parent_name' => '', 'parent_phone' => '', 'parent_email' => ''];
+                    $user_data = array_map('trim', $user_data);
+
+                    // Get current preferences
+                    try {
+                        $stmt = $db->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
+                        $stmt->execute([$_SESSION['user_id']]);
+                        $prefs = $stmt->fetch() ?: ['email_notifications' => 1, 'sms_reminders' => 0, 'weekly_reports' => 1];
+                    } catch (Exception $e) {
+                        $prefs = ['email_notifications' => 1, 'sms_reminders' => 0, 'weekly_reports' => 1];
+                    }
+
+                    // Determine which form was submitted
+                    $action = $_POST['action'] ?? null;
+
+                    if ($action === 'update_lrn') {
+                        $lrn = trim($_POST['lrn'] ?? '');
                         if (empty($lrn)) {
                             echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">LRN cannot be empty.</div>';
                         } elseif (!preg_match('/^\d{12}$/', $lrn)) {
                             echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">LRN must be exactly 12 digits.</div>';
+                        } elseif ($lrn === ($_SESSION['lrn'] ?? '')) {
+                            echo '<div class="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded mb-4">No changes made to LRN.</div>';
                         } else {
                             try {
                                 $stmt = $db->prepare("UPDATE users SET lrn = ? WHERE id = ?");
                                 $stmt->execute([$lrn, $_SESSION['user_id']]);
-                                $_SESSION['lrn'] = $lrn; // Update session
+                                $_SESSION['lrn'] = $lrn;
                                 echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">LRN updated successfully!</div>';
                             } catch (Exception $e) {
                                 echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">Error updating LRN.</div>';
                             }
                         }
-                    }
 
-                    // Handle parent contact update
-                    if ($_POST['action'] ?? '' === 'update_parent_contact') {
-                        $parent_name = $_POST['parent_name'] ?? '';
-                        $parent_phone = $_POST['parent_phone'] ?? '';
-                        $parent_email = $_POST['parent_email'] ?? '';
+                    } elseif ($action === 'update_parent_contact') {
+                        $parent_name = trim($_POST['parent_name'] ?? '');
+                        $parent_phone = trim($_POST['parent_phone'] ?? '');
+                        $parent_email = trim($_POST['parent_email'] ?? '');
 
-                        try {
-                            // Add columns if they don't exist
+                        try { $db->exec("ALTER TABLE users ADD COLUMN parent_name VARCHAR(255)"); } catch (Exception $e) {}
+                        try { $db->exec("ALTER TABLE users ADD COLUMN parent_email VARCHAR(255)"); } catch (Exception $e) {}
+
+                        $updates = [];
+                        $params = [];
+                        if ($parent_name !== $user_data['parent_name']) { $updates[] = "parent_name = ?"; $params[] = $parent_name; }
+                        if ($parent_phone !== $user_data['parent_phone']) { $updates[] = "parent_phone = ?"; $params[] = $parent_phone; }
+                        if ($parent_email !== $user_data['parent_email']) { $updates[] = "parent_email = ?"; $params[] = $parent_email; }
+
+                        if ($updates) {
                             try {
-                                $db->exec("ALTER TABLE users ADD COLUMN parent_name VARCHAR(255)");
-                            } catch (Exception $e) {}
-                            try {
-                                $db->exec("ALTER TABLE users ADD COLUMN parent_email VARCHAR(255)");
-                            } catch (Exception $e) {}
-
-                            $stmt = $db->prepare("UPDATE users SET parent_name = ?, parent_phone = ?, parent_email = ? WHERE id = ?");
-                            $stmt->execute([$parent_name, $parent_phone, $parent_email, $_SESSION['user_id']]);
-                            echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Parent contact updated successfully!</div>';
-                        } catch (Exception $e) {
-                            echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">Error updating parent contact.</div>';
+                                $set_clause = implode(', ', $updates);
+                                $stmt = $db->prepare("UPDATE users SET $set_clause WHERE id = ?");
+                                $stmt->execute(array_merge($params, [$_SESSION['user_id']]));
+                                echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Parent contact updated successfully!</div>';
+                            } catch (Exception $e) {
+                                echo '<div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">Error updating parent contact.</div>';
+                            }
+                        } else {
+                            echo '<div class="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded mb-4">No changes made to parent contact.</div>';
                         }
-                    }
 
-                    // Handle settings update
-                    if ($_POST['action'] ?? '' === 'update_preferences') {
+                    } elseif ($action === 'update_preferences') {
                         $email_notifications = isset($_POST['email_notifications']) ? 1 : 0;
                         $sms_reminders = isset($_POST['sms_reminders']) ? 1 : 0;
                         $weekly_reports = isset($_POST['weekly_reports']) ? 1 : 0;
@@ -190,14 +229,13 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 INSERT INTO user_preferences (user_id, email_notifications, sms_reminders, weekly_reports)
                                 VALUES (?, ?, ?, ?)
                                 ON DUPLICATE KEY UPDATE
-                                email_notifications = VALUES(email_notifications),
-                                sms_reminders = VALUES(sms_reminders),
-                                weekly_reports = VALUES(weekly_reports)
+                                    email_notifications = VALUES(email_notifications),
+                                    sms_reminders = VALUES(sms_reminders),
+                                    weekly_reports = VALUES(weekly_reports)
                             ");
                             $stmt->execute([$_SESSION['user_id'], $email_notifications, $sms_reminders, $weekly_reports]);
                             echo '<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">Preferences updated successfully!</div>';
                         } catch (Exception $e) {
-                            // Create table if it doesn't exist
                             $db->exec("
                                 CREATE TABLE IF NOT EXISTS user_preferences (
                                     user_id VARCHAR(36) PRIMARY KEY,
@@ -212,12 +250,11 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         }
                     }
 
-                    // Get current user data including parent info
+                    // Refresh data after any update
                     $stmt = $db->prepare("SELECT parent_name, parent_phone, parent_email FROM users WHERE id = ?");
                     $stmt->execute([$_SESSION['user_id']]);
                     $user_data = $stmt->fetch() ?: ['parent_name' => '', 'parent_phone' => '', 'parent_email' => ''];
 
-                    // Get current preferences
                     try {
                         $stmt = $db->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
                         $stmt->execute([$_SESSION['user_id']]);
@@ -226,62 +263,65 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         $prefs = ['email_notifications' => 1, 'sms_reminders' => 0, 'weekly_reports' => 1];
                     }
 
+                    // --- Render forms with improved layout ---
                     echo '<div class="bg-white rounded-lg shadow">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Student Settings</h2></div>';
-                    echo '<div class="p-6">';
-                    echo '<div class="space-y-6">';
+                    echo '<div class="p-6 space-y-8">';
 
+                    // Profile Info
                     echo '<div><h3 class="font-medium mb-3">Profile Information</h3>';
                     echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Name</label>';
-                    echo '<input type="text" value="' . htmlspecialchars($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                    echo '<input type="text" value="' . htmlspecialchars($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) . '" class="w-full px-3 py-2 border rounded-md bg-gray-100" readonly></div>';
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email</label>';
-                    echo '<input type="email" value="' . htmlspecialchars($_SESSION['email']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                    echo '<input type="email" value="' . htmlspecialchars($_SESSION['email']) . '" class="w-full px-3 py-2 border rounded-md bg-gray-100" readonly></div>';
                     if ($enrollment) {
                         echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Section</label>';
-                        echo '<input type="text" value="' . htmlspecialchars($enrollment['section_name']) . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                        echo '<input type="text" value="' . htmlspecialchars($enrollment['section_name']) . '" class="w-full px-3 py-2 border rounded-md bg-gray-100" readonly></div>';
                         echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Grade Level</label>';
-                        echo '<input type="text" value="Grade ' . $enrollment['grade_level'] . '" class="w-full px-3 py-2 border rounded-md" readonly></div>';
+                        echo '<input type="text" value="Grade ' . $enrollment['grade_level'] . '" class="w-full px-3 py-2 border rounded-md bg-gray-100" readonly></div>';
                     }
                     echo '</div></div>';
 
-                    // LRN Update Form
+                    // LRN Form
                     echo '<form method="POST"><input type="hidden" name="action" value="update_lrn">';
                     echo '<div><h3 class="font-medium mb-3">Learner Reference Number (LRN)</h3>';
-                    echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-                    echo '<div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">LRN</label>';
-                    echo '<input type="text" name="lrn" value="' . htmlspecialchars($_SESSION['lrn'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="Enter your 12-digit LRN" maxlength="12" pattern="\d{12}" title="LRN must be exactly 12 digits"></div>';
-                    echo '</div><button type="submit" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Update LRN</button></div></form>';
+                    echo '<input type="text" name="lrn" value="' . htmlspecialchars($_SESSION['lrn'] ?? '') . '" placeholder="Enter your 12-digit LRN" maxlength="12" pattern="\d{12}" class="w-full px-3 py-2 border rounded-md">';
+                    echo '<button type="submit" class="mt-3 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Update LRN</button></div></form>';
 
-                    // Parent Contact Information
+                    // Parent Contact Form
                     echo '<form method="POST"><input type="hidden" name="action" value="update_parent_contact">';
                     echo '<div><h3 class="font-medium mb-3">Parent/Guardian Contact</h3>';
                     echo '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent/Guardian Name</label>';
-                    echo '<input type="text" name="parent_name" value="' . htmlspecialchars($user_data['parent_name'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="Enter parent/guardian name"></div>';
+                    echo '<input type="text" name="parent_name" value="' . htmlspecialchars($user_data['parent_name'] ?? '') . '" placeholder="Enter parent/guardian name" class="w-full px-3 py-2 border rounded-md"></div>';
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-1">Parent Phone Number</label>';
-                    echo '<input type="text" name="parent_phone" value="' . htmlspecialchars($user_data['parent_phone'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="09171234567"></div>';
+                    echo '<input type="text" name="parent_phone" value="' . htmlspecialchars($user_data['parent_phone'] ?? '') . '" placeholder="09171234567" class="w-full px-3 py-2 border rounded-md"></div>';
                     echo '<div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">Parent Email (optional)</label>';
-                    echo '<input type="email" name="parent_email" value="' . htmlspecialchars($user_data['parent_email'] ?? '') . '" class="w-full px-3 py-2 border rounded-md" placeholder="parent@email.com"></div>';
-                    echo '</div><button type="submit" class="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">Update Parent Contact</button></div></form>';
+                    echo '<input type="email" name="parent_email" value="' . htmlspecialchars($user_data['parent_email'] ?? '') . '" placeholder="parent@email.com" class="w-full px-3 py-2 border rounded-md"></div>';
+                    echo '</div><button type="submit" class="mt-3 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">Update Parent Contact</button></div></form>';
 
+                    // Preferences Form
                     echo '<form method="POST"><input type="hidden" name="action" value="update_preferences">';
                     echo '<div><h3 class="font-medium mb-3">Notification Preferences</h3>';
-                    echo '<div class="space-y-3">';
+                    echo '<div class="space-y-2">';
                     $checked1 = $prefs['email_notifications'] ? 'checked' : '';
                     $checked2 = $prefs['sms_reminders'] ? 'checked' : '';
                     $checked3 = $prefs['weekly_reports'] ? 'checked' : '';
                     echo '<label class="flex items-center"><input type="checkbox" name="email_notifications" class="mr-2" ' . $checked1 . '> Email notifications for new grades</label>';
                     echo '<label class="flex items-center"><input type="checkbox" name="sms_reminders" class="mr-2" ' . $checked2 . '> SMS reminders for assignments</label>';
                     echo '<label class="flex items-center"><input type="checkbox" name="weekly_reports" class="mr-2" ' . $checked3 . '> Weekly progress reports</label>';
-                    echo '</div><button type="submit" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Save Preferences</button></div></form></div></div></div>';
+                    echo '</div><button type="submit" class="mt-3 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Save Preferences</button></div></form>';
+
+                    echo '</div></div>';
+
                     break;
                 case 'view-records':
                     // Handle feedback response
                     if ($_POST['action'] ?? '' === 'respond_feedback') {
                         $grade_id = $_POST['grade_id'] ?? '';
                         $response = $_POST['response'] ?? '';
-                        
+
                         if ($grade_id && $response) {
                             try {
                                 $db->exec("
@@ -294,7 +334,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                         FOREIGN KEY (student_id) REFERENCES users(id)
                                     )
                                 ");
-                                
+
                                 $stmt = $db->prepare("
                                     INSERT INTO student_feedback_responses (student_id, grade_id, response, created_at)
                                     VALUES (?, ?, ?, NOW())
@@ -306,7 +346,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                             }
                         }
                     }
-                    
+
                     // Get only released grades (admin approved and released)
                     $stmt = $db->prepare("
                         SELECT g.*, subj.name as subject_name, subj.subject_code,
@@ -320,7 +360,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     ");
                     $stmt->execute([$_SESSION['user_id']]);
                     $grades = $stmt->fetchAll();
-                    
+
                     echo '<div class="bg-white rounded-lg shadow mt-6">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">My Grades</h2></div>';
                     echo '<div class="p-6">';
@@ -360,7 +400,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         echo '<p class="text-gray-600">No grades available yet.</p>';
                     }
                     echo '</div></div>';
-                    
+
                     // Feedback Modal
                     echo '<div id="feedbackModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50">';
                     echo '<div class="flex items-center justify-center min-h-screen p-4">';
@@ -375,7 +415,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     echo '<button type="submit" class="flex-1 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Respond</button>';
                     echo '<button type="button" onclick="closeFeedbackModal()" class="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400">Close</button>';
                     echo '</div></form></div></div></div>';
-                    
+
                     echo '<script>';
                     echo 'function viewFeedback(gradeId, feedback) {';
                     echo '  document.getElementById("feedbackContent").textContent = feedback;';
@@ -388,7 +428,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     echo 'setTimeout(() => { const toast = document.getElementById("toast"); if(toast) toast.remove(); }, 3000);';
                     echo '</script>';
                     break;
-                    
+
 
                     // Handle feedback/correction submission
                     if ($_POST['action'] ?? '' === 'submit_feedback') {
@@ -396,10 +436,10 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         $subject_id = $_POST['subject_id'] ?? null;
                         $description = $_POST['description'];
                         $attachment = $_FILES['attachment'] ?? null;
-                        
+
                         try {
                             $db->beginTransaction();
-                            
+
                             // Create table if it doesn't exist
                             $db->exec("
                                 CREATE TABLE IF NOT EXISTS student_feedback (
@@ -415,7 +455,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                     FOREIGN KEY (subject_id) REFERENCES subjects(id)
                                 )
                             ");
-                            
+
                             $attachment_path = null;
                             if ($attachment && $attachment['error'] === UPLOAD_ERR_OK) {
                                 $upload_dir = 'uploads/feedback/';
@@ -423,13 +463,13 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 $attachment_path = $upload_dir . uniqid() . '_' . basename($attachment['name']);
                                 move_uploaded_file($attachment['tmp_name'], $attachment_path);
                             }
-                            
+
                             $stmt = $db->prepare("
                                 INSERT INTO student_feedback (student_id, concern_type, subject_id, description, attachment_path, created_at)
                                 VALUES (?, ?, ?, ?, ?, NOW())
                             ");
                             $stmt->execute([$_SESSION['user_id'], $concern_type, $subject_id, $description, $attachment_path]);
-                            
+
                             // Get the feedback ID
                             $feedback_id = $db->lastInsertId();
                             if (!$feedback_id) {
@@ -437,7 +477,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 $stmt->execute([$_SESSION['user_id']]);
                                 $feedback_id = $stmt->fetch()['id'];
                             }
-                            
+
                             // Create teacher notification directly
                             if ($subject_id && $feedback_id) {
                                 $db->exec("
@@ -455,7 +495,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                                     )
                                 ");
-                                
+
                                 $stmt = $db->prepare("
                                     INSERT INTO teacher_notifications (teacher_id, student_id, subject_id, feedback_id, type, message, created_at)
                                     SELECT DISTINCT tl.teacher_id, ?, ?, ?, ?, ?, NOW()
@@ -465,7 +505,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 $message = "Student feedback: " . substr($description, 0, 100);
                                 $stmt->execute([$_SESSION['user_id'], $subject_id, $feedback_id, $concern_type, $message, $subject_id]);
                             }
-                            
+
                             $db->commit();
                             echo '<div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded shadow-lg z-50">Feedback submitted successfully.</div>';
                         } catch (Exception $e) {
@@ -475,7 +515,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                             echo '<div id="toast" class="fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded shadow-lg z-50">Unable to submit feedback. Try again.</div>';
                         }
                     }
-                    
+
                     // Get student's subjects
                     $stmt = $db->prepare("
                         SELECT DISTINCT subj.id, subj.name as subject_name
@@ -486,7 +526,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     ");
                     $stmt->execute([$_SESSION['user_id']]);
                     $subjects = $stmt->fetchAll();
-                    
+
                     // Get previous feedback
                     try {
                         $stmt = $db->prepare("
@@ -501,15 +541,15 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     } catch (Exception $e) {
                         $feedback_list = [];
                     }
-                    
+
                     echo '<div class="bg-white rounded-lg shadow mt-6">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Feedback / Record Correction Request</h2></div>';
                     echo '<div class="p-6">';
                     echo '<div class="mb-6"><p class="text-gray-600">Submit feedback to teachers or request record corrections.</p></div>';
-                    
+
                     echo '<form method="POST" enctype="multipart/form-data" class="space-y-4" id="feedbackForm">';
                     echo '<input type="hidden" name="action" value="submit_feedback">';
-                    
+
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-2">Concern Type</label>';
                     echo '<select name="concern_type" class="w-full px-3 py-2 border rounded-md" required>';
                     echo '<option value="">Select concern type</option>';
@@ -518,7 +558,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     echo '<option value="behavior">Behavior</option>';
                     echo '<option value="general">General</option>';
                     echo '</select></div>';
-                    
+
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-2">Subject (optional)</label>';
                     echo '<select name="subject_id" class="w-full px-3 py-2 border rounded-md">';
                     echo '<option value="">Select subject</option>';
@@ -526,16 +566,16 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         echo '<option value="' . $subject['id'] . '">' . htmlspecialchars($subject['subject_name']) . '</option>';
                     }
                     echo '</select></div>';
-                    
+
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-2">Description</label>';
                     echo '<textarea name="description" class="w-full px-3 py-2 border rounded-md" rows="4" placeholder="Describe your concern or correction request..." required></textarea></div>';
-                    
+
                     echo '<div><label class="block text-sm font-medium text-gray-700 mb-2">Attachment (optional)</label>';
                     echo '<input type="file" name="attachment" class="w-full px-3 py-2 border rounded-md" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"></div>';
-                    
+
                     echo '<button type="submit" id="submitBtn" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Submit Feedback</button>';
                     echo '</form>';
-                    
+
                     // Show previous feedback with status
                     if ($feedback_list) {
                         echo '<div class="mt-8"><h3 class="text-lg font-medium mb-4">Submitted Feedback</h3>';
@@ -547,7 +587,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 'resolved' => 'bg-green-100 text-green-800'
                             ];
                             $status_color = $status_colors[$feedback['status']] ?? 'bg-gray-100 text-gray-800';
-                            
+
                             echo '<div class="border rounded-lg p-4">';
                             echo '<div class="flex justify-between items-start mb-2">';
                             echo '<div><h4 class="font-medium capitalize">' . $feedback['concern_type'] . ' Concern</h4>';
@@ -564,9 +604,9 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         }
                         echo '</div></div>';
                     }
-                    
+
                     echo '</div></div>';
-                    
+
                     echo '<script>';
                     echo 'document.getElementById("feedbackForm").addEventListener("submit", function() {';
                     echo '  document.getElementById("submitBtn").disabled = true;';
@@ -575,7 +615,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     echo 'setTimeout(function() { const toast = document.getElementById("toast"); if(toast) toast.remove(); }, 3000);';
                     echo '</script>';
                     break;
-                    
+
                 case 'notifications':
                     // Handle mark as read
                     if ($_POST['action'] ?? '' === 'mark_read') {
@@ -583,12 +623,12 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         $stmt = $db->prepare("UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?");
                         $stmt->execute([$notification_id, $_SESSION['user_id']]);
                     }
-                    
+
                     // Get real notifications from database
                     try {
                         $stmt = $db->prepare("
-                            SELECT * FROM notifications 
-                            WHERE user_id = ? 
+                            SELECT * FROM notifications
+                            WHERE user_id = ?
                             ORDER BY created_at DESC
                         ");
                         $stmt->execute([$_SESSION['user_id']]);
@@ -606,7 +646,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                                 FOREIGN KEY (user_id) REFERENCES users(id)
                             )
                         ");
-                        
+
                         // Add sample notifications
                         $stmt = $db->prepare("
                             INSERT INTO notifications (user_id, title, message, is_read, created_at) VALUES
@@ -615,7 +655,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                             (?, 'Quarter package available', 'Q1 grades are now available for download', 1, NOW() - INTERVAL 3 DAY)
                         ");
                         $stmt->execute([$_SESSION['user_id'], $_SESSION['user_id'], $_SESSION['user_id']]);
-                        
+
                         $stmt = $db->prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC");
                         $stmt->execute([$_SESSION['user_id']]);
                         $notifications = $stmt->fetchAll();
@@ -624,7 +664,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     echo '<div class="bg-white rounded-lg shadow mt-6">';
                     echo '<div class="px-6 py-4 border-b"><h2 class="text-xl font-semibold">Notifications</h2></div>';
                     echo '<div class="p-6">';
-                    
+
                     if ($notifications) {
                         echo '<div class="space-y-3">';
                         foreach ($notifications as $notification) {
@@ -652,7 +692,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     ?>
             <!-- Student Dashboard Overview -->
             <?php
-            
+
             // Get student's subjects with ONLY RELEASED grades and feedback
             $stmt = $db->prepare("
                 SELECT DISTINCT subj.id, subj.name as subject_name, subj.subject_code,
@@ -672,36 +712,36 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             ");
             $stmt->execute([$_SESSION['user_id']]);
             $subjects = $stmt->fetchAll();
-            
+
             // Get attendance stats
             $stmt = $db->prepare("
-                SELECT 
+                SELECT
                     COUNT(*) as total_records,
                     SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END) as present_count,
                     SUM(CASE WHEN status = 'ABSENT' THEN 1 ELSE 0 END) as absent_count,
                     SUM(CASE WHEN status = 'LATE' THEN 1 ELSE 0 END) as late_count
-                FROM attendance 
+                FROM attendance
                 WHERE student_id = ?
             ");
             $stmt->execute([$_SESSION['user_id']]);
             $attendance_stats = $stmt->fetch();
-            $attendance_rate = $attendance_stats['total_records'] > 0 ? 
+            $attendance_rate = $attendance_stats['total_records'] > 0 ?
                 ($attendance_stats['present_count'] / $attendance_stats['total_records']) * 100 : 0;
-            
+
             // Get grade average (final grades only - RELEASED ONLY)
             $stmt = $db->prepare("
-                SELECT AVG(g.grade) as avg_grade 
+                SELECT AVG(g.grade) as avg_grade
                 FROM grades g
                 JOIN quarter_packages qp ON g.quarter_package_id = qp.id
                 WHERE g.student_id = ? AND g.grade_type = 'FINAL' AND qp.status = 'Released'
             ");
             $stmt->execute([$_SESSION['user_id']]);
             $grade_avg = $stmt->fetch()['avg_grade'] ?? 0;
-            
+
             // Get advisory suggestions
             try {
                 $stmt = $db->prepare("
-                    SELECT * FROM advisory_suggestions 
+                    SELECT * FROM advisory_suggestions
                     WHERE student_id = ? AND status = 'active'
                     ORDER BY created_at DESC LIMIT 3
                 ");
@@ -719,7 +759,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                     </div>
                     <div class="p-6">
                         <p class="text-gray-600 mb-6">View your academic records, attendance, and grades.</p>
-                        
+
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div class="bg-blue-50 p-4 rounded-lg">
                                 <div class="flex items-center">
@@ -760,7 +800,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         </div>
                     </div>
                 </div>
-                
+
                 <?php if ($enrollment): ?>
                 <!-- Enrollment Information -->
                 <div class="bg-white rounded-lg shadow">
@@ -788,7 +828,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- My Subjects with Grades and Feedback -->
                 <div class="bg-white rounded-lg shadow">
                     <div class="px-6 py-4 border-b border-gray-200">
@@ -848,7 +888,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         <?php endif; ?>
                     </div>
                 </div>
-                
+
                 <!-- Attendance Summary -->
                 <div class="bg-white rounded-lg shadow">
                     <div class="px-6 py-4 border-b border-gray-200">
@@ -883,7 +923,7 @@ $currentPage = $_GET['page'] ?? 'dashboard';
                         <?php endif; ?>
                     </div>
                 </div>
-                
+
                 <!-- Advisory Suggestions -->
                 <?php if ($suggestions): ?>
                 <div class="bg-white rounded-lg shadow">
@@ -920,9 +960,8 @@ $currentPage = $_GET['page'] ?? 'dashboard';
             ?>
         </main>
     </div>
-    
+
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="assets/css/mobile-responsive.css" rel="stylesheet">
-    <script src="assets/js/mobile-responsive.js"></script>
+    <script src="assets/js/mobile-responsive-all.js"></script>
 </body>
 </html>

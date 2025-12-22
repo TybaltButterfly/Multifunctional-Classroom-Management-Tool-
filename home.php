@@ -633,5 +633,6 @@
             });
         });
     </script>
+<script src="assets/js/mobile-responsive-all.js"></script>
 </body>
 </html>
